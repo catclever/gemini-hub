@@ -30,7 +30,10 @@ set -eo pipefail
 BRANCH="main"
 TIER="dev"
 MODEL=""
+MODEL_EXPLICIT=false
 EFFORT=""
+FALLBACK_MODEL=""
+FALLBACK_EFFORT=""
 ACCOUNT=""
 REMOTE_PROJECT=""
 TASK_ID=""
@@ -79,7 +82,7 @@ while [[ "$#" -gt 0 ]]; do
         -a|--account) ACCOUNT="$2"; shift 2 ;;
         --project) REMOTE_PROJECT="$2"; shift 2 ;;
         --tier) TIER="$2"; shift 2 ;;
-        -m|--model) MODEL="$2"; shift 2 ;;
+        -m|--model) MODEL="$2"; MODEL_EXPLICIT=true; shift 2 ;;
         --effort) EFFORT="$2"; shift 2 ;;
         --autonomous|--auto-approve) AUTONOMOUS=true; shift ;;
         --auto-merge) AUTO_MERGE=true; shift ;;
@@ -105,19 +108,25 @@ if command -v antiverse-run >/dev/null 2>&1; then
     IS_PVE_HOST=true
 fi
 
-# Resolve Tier Settings (Default to flash models to preserve 3.1 Pro quota)
+# Resolve Tier Settings (Prefer Gemini 4 Hydrogen/Carbon, with account-aware fallback)
 case "$TIER" in
     pro|max)
-        DEFAULT_MODEL="gemini-3.1-pro"
+        DEFAULT_MODEL="gemini-4-carbon-high"
         DEFAULT_EFFORT="high"
+        FALLBACK_MODEL="gemini-3.1-pro"
+        FALLBACK_EFFORT="high"
         ;;
     ops|fast|middle|medium)
         DEFAULT_MODEL="gemini-3.8-flash"
         DEFAULT_EFFORT="medium"
+        FALLBACK_MODEL=""
+        FALLBACK_EFFORT=""
         ;;
     dev|balanced|standard|*)
-        DEFAULT_MODEL="gemini-3.8-flash"
+        DEFAULT_MODEL="gemini-4-hydrogen-high"
         DEFAULT_EFFORT="high"
+        FALLBACK_MODEL="gemini-3.8-flash"
+        FALLBACK_EFFORT="high"
         ;;
 esac
 
@@ -128,10 +137,40 @@ if [[ -z "$EFFORT" ]]; then
     EFFORT="$DEFAULT_EFFORT"
 fi
 
-# Safety clamp for gemini-3.1-pro: Google only supports 'low' and 'high' (no 'medium')
-if [[ "$MODEL" == *"3.1-pro"* && "$EFFORT" == "medium" ]]; then
-    EFFORT="high"
-fi
+resolve_model_fallback() {
+    if [[ "$MODEL_EXPLICIT" == "false" && -n "$FALLBACK_MODEL" ]]; then
+        local available_models=""
+        if command -v agy >/dev/null 2>&1; then
+            available_models=$(agy models 2>/dev/null || true)
+        fi
+        if [[ -n "$available_models" && "$available_models" == *"gemini-"* ]]; then
+            if ! printf '%s\n' "$available_models" | grep -qE "^${MODEL}([[:space:]]|$)"; then
+                local preferred_model="$MODEL"
+                MODEL="$FALLBACK_MODEL"
+                EFFORT="$FALLBACK_EFFORT"
+                echo "[Model Fallback] Active account does not support '${preferred_model}'; falling back to '${MODEL}' (effort: ${EFFORT})." | tee -a "$LOG_FILE"
+            fi
+        fi
+    fi
+
+    # Safety clamp for gemini-3.1-pro: Google only supports 'low' and 'high' (no 'medium')
+    if [[ "$MODEL" == *"3.1-pro"* && "$EFFORT" == "medium" ]]; then
+        EFFORT="high"
+    fi
+}
+
+write_runner_script() {
+    cat > "$RUNNER_SCRIPT" <<RUNNER_EOF
+#!/usr/bin/env bash
+[ -f /etc/profile ] && source /etc/profile 2>/dev/null || true
+[ -f /root/.bashrc ] && source /root/.bashrc 2>/dev/null || true
+[ -f "\$HOME/.zshrc" ] && source "\$HOME/.zshrc" 2>/dev/null || true
+[ -f /etc/environment ] && export \$(grep -v '^#' /etc/environment | xargs) 2>/dev/null || true
+PROMPT_CONTENT=\$(cat "${PROMPT_FILE}")
+exec agy --remote-agent --project "${REMOTE_PROJECT}" --dangerously-skip-permissions --model "${MODEL}" --effort "${EFFORT}" -i "\$PROMPT_CONTENT"
+RUNNER_EOF
+    chmod +x "$RUNNER_SCRIPT"
+}
 
 SIGNAL_FILE="/tmp/${TASK_ID}.signal"
 LOG_FILE="/tmp/remote_${TASK_ID}.log"
@@ -338,17 +377,6 @@ RUNNER_SCRIPT="/tmp/run_remote_${TASK_ID}.sh"
 
 printf "%s\n" "$FULL_PROMPT" > "$PROMPT_FILE"
 
-cat > "$RUNNER_SCRIPT" <<RUNNER_EOF
-#!/usr/bin/env bash
-[ -f /etc/profile ] && source /etc/profile 2>/dev/null || true
-[ -f /root/.bashrc ] && source /root/.bashrc 2>/dev/null || true
-[ -f "\$HOME/.zshrc" ] && source "\$HOME/.zshrc" 2>/dev/null || true
-[ -f /etc/environment ] && export \$(grep -v '^#' /etc/environment | xargs) 2>/dev/null || true
-PROMPT_CONTENT=\$(cat "${PROMPT_FILE}")
-exec agy --remote-agent --project "${REMOTE_PROJECT}" --dangerously-skip-permissions --model "${MODEL}" --effort "${EFFORT}" -i "\$PROMPT_CONTENT"
-RUNNER_EOF
-chmod +x "$RUNNER_SCRIPT"
-
 if [[ "$IS_PVE_HOST" == "true" ]]; then
     LOCK_FILE="/tmp/agy_account_switch.lock"
     echo "[Stage 2] Acquiring PVE account switch mutex lock ($LOCK_FILE)..." | tee -a "$LOG_FILE"
@@ -370,6 +398,9 @@ if [[ "$IS_PVE_HOST" == "true" ]]; then
         fi
     fi
 
+    resolve_model_fallback
+    write_runner_script
+
     echo "[Stage 2] Launching Remote Agent in PVE Zellij session '${SESSION_NAME}'..." | tee -a "$LOG_FILE"
     if ! antiverse-run \
         --name "${SESSION_NAME}" \
@@ -390,6 +421,9 @@ if [[ "$IS_PVE_HOST" == "true" ]]; then
     echo "[Stage 2] Mutex lock released. Session '${SESSION_NAME}' is running." | tee -a "$LOG_FILE"
     echo "IN_PROGRESS: Session ${SESSION_NAME} running (Repo: ${REPO}, Branch: ${REMOTE_BRANCH})" > "$SIGNAL_FILE"
 else
+    resolve_model_fallback
+    write_runner_script
+
     echo "[Stage 2] Launching Remote Agent directly from Mac via local PTY wrapper..." | tee -a "$LOG_FILE"
     mkfifo "$STDIN_FIFO"
 

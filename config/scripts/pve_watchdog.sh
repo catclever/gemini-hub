@@ -13,7 +13,10 @@ set -eo pipefail
 
 AGENT_TYPE="dev"
 MODEL=""
+MODEL_EXPLICIT=false
 EFFORT=""
+FALLBACK_MODEL=""
+FALLBACK_EFFORT=""
 TIER=""
 TASK_ID=""
 PROJECT_DIR=""
@@ -27,7 +30,7 @@ while [[ "$#" -gt 0 ]]; do
         -a|--agent) AGENT_TYPE="$2"; shift 2 ;;
         -d|--dir) PROJECT_DIR="$2"; shift 2 ;;
         -p|--prompt) PROMPT="$2"; shift 2 ;;
-        -m|--model) MODEL="$2"; shift 2 ;;
+        -m|--model) MODEL="$2"; MODEL_EXPLICIT=true; shift 2 ;;
         --effort) EFFORT="$2"; shift 2 ;;
         --tier) TIER="$2"; shift 2 ;;
         --warm-hours) WARM_HOURS="$2"; shift 2 ;;
@@ -51,19 +54,25 @@ if [[ -z "$TIER" ]]; then
     fi
 fi
 
-# Resolve Tier Settings (Default to flash models to avoid consuming interactive 3.1 Pro)
+# Resolve Tier Settings (Prefer Gemini 4 Hydrogen/Carbon, with account-aware fallback)
 case "$TIER" in
     pro|max)
-        DEFAULT_MODEL="gemini-3.1-pro"
+        DEFAULT_MODEL="gemini-4-carbon-high"
         DEFAULT_EFFORT="high"
+        FALLBACK_MODEL="gemini-3.1-pro"
+        FALLBACK_EFFORT="high"
         ;;
     ops|fast|middle|medium)
         DEFAULT_MODEL="gemini-3.8-flash"
         DEFAULT_EFFORT="medium"
+        FALLBACK_MODEL=""
+        FALLBACK_EFFORT=""
         ;;
     dev|balanced|standard|*)
-        DEFAULT_MODEL="gemini-3.8-flash-high"
+        DEFAULT_MODEL="gemini-4-hydrogen-high"
         DEFAULT_EFFORT="high"
+        FALLBACK_MODEL="gemini-3.8-flash-high"
+        FALLBACK_EFFORT="high"
         ;;
 esac
 
@@ -73,6 +82,19 @@ if [[ -z "$MODEL" ]]; then
 fi
 if [[ -z "$EFFORT" ]]; then
     EFFORT="$DEFAULT_EFFORT"
+fi
+
+# Account-aware model fallback via PVE active account
+if [[ "$MODEL_EXPLICIT" == "false" && -n "$FALLBACK_MODEL" ]]; then
+    AVAILABLE_MODELS=$(ssh -o ConnectTimeout=10 Antigravity "agy models 2>/dev/null" || true)
+    if [[ -n "$AVAILABLE_MODELS" && "$AVAILABLE_MODELS" == *"gemini-"* ]]; then
+        if ! printf '%s\n' "$AVAILABLE_MODELS" | grep -qE "^${MODEL}([[:space:]]|$)"; then
+            PREFERRED_MODEL="$MODEL"
+            MODEL="$FALLBACK_MODEL"
+            EFFORT="$FALLBACK_EFFORT"
+            echo "[Model Fallback] Active account does not support '${PREFERRED_MODEL}'; falling back to '${MODEL}' (effort: ${EFFORT})."
+        fi
+    fi
 fi
 
 # Safety clamp for gemini-3.1-pro: Google only supports 'low' and 'high' (no 'medium')
