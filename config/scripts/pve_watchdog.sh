@@ -15,8 +15,8 @@ AGENT_TYPE="dev"
 MODEL=""
 MODEL_EXPLICIT=false
 EFFORT=""
-FALLBACK_MODEL=""
-FALLBACK_EFFORT=""
+EFFORT_EXPLICIT=false
+FALLBACK_MODELS=()
 TIER=""
 TASK_ID=""
 PROJECT_DIR=""
@@ -31,7 +31,7 @@ while [[ "$#" -gt 0 ]]; do
         -d|--dir) PROJECT_DIR="$2"; shift 2 ;;
         -p|--prompt) PROMPT="$2"; shift 2 ;;
         -m|--model) MODEL="$2"; MODEL_EXPLICIT=true; shift 2 ;;
-        --effort) EFFORT="$2"; shift 2 ;;
+        --effort) EFFORT="$2"; EFFORT_EXPLICIT=true; shift 2 ;;
         --tier) TIER="$2"; shift 2 ;;
         --warm-hours) WARM_HOURS="$2"; shift 2 ;;
         *) echo "Unknown parameter passed: $1" >&2; exit 1 ;;
@@ -54,25 +54,22 @@ if [[ -z "$TIER" ]]; then
     fi
 fi
 
-# Resolve Tier Settings (Prefer Gemini 4 Hydrogen/Carbon, with account-aware fallback)
+# Resolve Tier Settings (Exact agy 1.5.9 model IDs & fallback chains)
 case "$TIER" in
     pro|max)
         DEFAULT_MODEL="gemini-4-carbon-high"
         DEFAULT_EFFORT="high"
-        FALLBACK_MODEL="gemini-3.1-pro"
-        FALLBACK_EFFORT="high"
+        FALLBACK_MODELS=("gemini-4-argon-high" "gemini-3.1-pro-high" "gemini-3.1-pro" "gemini-3.8-flash-high")
         ;;
     ops|fast|middle|medium)
-        DEFAULT_MODEL="gemini-3.8-flash"
+        DEFAULT_MODEL="gemini-3.8-flash-medium"
         DEFAULT_EFFORT="medium"
-        FALLBACK_MODEL=""
-        FALLBACK_EFFORT=""
+        FALLBACK_MODELS=("gemini-3.8-flash")
         ;;
     dev|balanced|standard|*)
         DEFAULT_MODEL="gemini-4-hydrogen-high"
         DEFAULT_EFFORT="high"
-        FALLBACK_MODEL="gemini-3.8-flash-high"
-        FALLBACK_EFFORT="high"
+        FALLBACK_MODELS=("gemini-3.8-flash-high" "gemini-3.8-flash")
         ;;
 esac
 
@@ -84,27 +81,58 @@ if [[ -z "$EFFORT" ]]; then
     EFFORT="$DEFAULT_EFFORT"
 fi
 
-# Account-aware model fallback via PVE active account
-if [[ "$MODEL_EXPLICIT" == "false" && -n "$FALLBACK_MODEL" ]]; then
-    AVAILABLE_MODELS=$(ssh -o ConnectTimeout=10 Antigravity "agy models 2>/dev/null" || true)
-    if [[ -n "$AVAILABLE_MODELS" && "$AVAILABLE_MODELS" == *"gemini-"* ]]; then
-        if ! printf '%s\n' "$AVAILABLE_MODELS" | grep -qE "^${MODEL}([[:space:]]|$)"; then
-            PREFERRED_MODEL="$MODEL"
-            MODEL="$FALLBACK_MODEL"
-            EFFORT="$FALLBACK_EFFORT"
-            echo "[Model Fallback] Active account does not support '${PREFERRED_MODEL}'; falling back to '${MODEL}' (effort: ${EFFORT})."
+# Fix: Prevent GEMINI_API_KEY + settings.json ("modelProvider": "gemini") OAuth hijack,
+# resolve exact agy 1.5.9 model fallbacks on PVE, and omit --effort when encoded in
+# model ID or unsupported (gemini-3.8-flash*).
+resolve_model_with_fallback() {
+    if [[ "$MODEL_EXPLICIT" == "false" && ${#FALLBACK_MODELS[@]} -gt 0 ]]; then
+        local available_models=""
+        available_models=$(ssh -o ConnectTimeout=10 Antigravity "env -u GEMINI_API_KEY agy --settings '{\"modelProvider\":\"\"}' models 2>/dev/null" || true)
+        if [[ -n "$available_models" && "$available_models" == *"gemini-"* ]]; then
+            if ! printf '%s\n' "$available_models" | grep -qE "^${MODEL}([[:space:]]|$)"; then
+                local preferred_model="$MODEL"
+                local candidate=""
+                for candidate in "${FALLBACK_MODELS[@]}"; do
+                    if printf '%s\n' "$available_models" | grep -qE "^${candidate}([[:space:]]|$)"; then
+                        MODEL="$candidate"
+                        echo "[Model Fallback] Active account does not support '${preferred_model}'; falling back to '${MODEL}'."
+                        break
+                    fi
+                done
+            fi
         fi
     fi
-fi
 
-# Safety clamp for gemini-3.1-pro: Google only supports 'low' and 'high' (no 'medium')
-if [[ "$MODEL" == *"3.1-pro"* && "$EFFORT" == "medium" ]]; then
-    EFFORT="high"
-fi
+    # Safety clamp for gemini-3.1-pro: Google only supports 'low' and 'high' (no 'medium')
+    if [[ "$MODEL" == *"3.1-pro"* && "$EFFORT" == "medium" ]]; then
+        EFFORT="high"
+    fi
+}
+
+build_session_settings_json() {
+    local target_cwd="${1:-}"
+    python3 -c '
+import json, sys
+d = {"modelProvider": ""}
+if len(sys.argv) > 1 and sys.argv[1]:
+    d["trustedWorkspaces"] = [sys.argv[1]]
+print(json.dumps(d, separators=(",", ":")))
+' "$target_cwd"
+}
+
+resolve_model_with_fallback
 
 # Resolve Remote Working Directory and Session Name on PVE
 REMOTE_DIR="/root/Projects/${PROJECT_NAME}"
 SESSION_NAME="[${PROJECT_NAME}] ${AGENT_TYPE}-${TASK_ID}"
+
+SESSION_SETTINGS_JSON=$(build_session_settings_json "$REMOTE_DIR")
+SETTINGS_SQ="${SESSION_SETTINGS_JSON//\'/\'\\\'\'}"
+
+EFFORT_FLAG=""
+if [[ "$EFFORT_EXPLICIT" == "true" && ! "$MODEL" =~ -(low|medium|high|xhigh|max)$ && "$MODEL" != *"3.8-flash"* ]]; then
+    EFFORT_FLAG=" --effort \"${EFFORT}\""
+fi
 
 echo "======================================================================"
 echo "🐕 [Local Watchdog] Preparing PVE Remote Task: $TASK_ID"
@@ -135,9 +163,10 @@ cat << 'RUNNER_EOF' > /tmp/run_${TASK_ID}.sh
 [ -f /etc/profile ] && source /etc/profile 2>/dev/null || true
 [ -f /root/.bashrc ] && source /root/.bashrc 2>/dev/null || true
 [ -f /etc/environment ] && export \$(grep -v '^\#' /etc/environment | xargs) 2>/dev/null || true
+unset GEMINI_API_KEY
 cd "${REMOTE_DIR}" || exit 1
 PROMPT=\$(cat /tmp/prompt_${TASK_ID}.txt)
-exec agy --remote-control --dangerously-skip-permissions ${AGENT_FLAG} --model "${MODEL}" --effort "${EFFORT}" -i "\$PROMPT"
+exec env -u GEMINI_API_KEY agy --remote-control --dangerously-skip-permissions ${AGENT_FLAG} --settings '${SETTINGS_SQ}' --model "${MODEL}"${EFFORT_FLAG} -i "\$PROMPT"
 RUNNER_EOF
 chmod +x /tmp/run_${TASK_ID}.sh
 EOF

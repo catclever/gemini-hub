@@ -32,8 +32,8 @@ TIER="dev"
 MODEL=""
 MODEL_EXPLICIT=false
 EFFORT=""
-FALLBACK_MODEL=""
-FALLBACK_EFFORT=""
+EFFORT_EXPLICIT=false
+FALLBACK_MODELS=()
 ACCOUNT=""
 REMOTE_PROJECT=""
 TASK_ID=""
@@ -83,7 +83,7 @@ while [[ "$#" -gt 0 ]]; do
         --project) REMOTE_PROJECT="$2"; shift 2 ;;
         --tier) TIER="$2"; shift 2 ;;
         -m|--model) MODEL="$2"; MODEL_EXPLICIT=true; shift 2 ;;
-        --effort) EFFORT="$2"; shift 2 ;;
+        --effort) EFFORT="$2"; EFFORT_EXPLICIT=true; shift 2 ;;
         --autonomous|--auto-approve) AUTONOMOUS=true; shift ;;
         --auto-merge) AUTO_MERGE=true; shift ;;
         --timeout) TIMEOUT="$2"; shift 2 ;;
@@ -108,25 +108,22 @@ if command -v antiverse-run >/dev/null 2>&1; then
     IS_PVE_HOST=true
 fi
 
-# Resolve Tier Settings (Prefer Gemini 4 Hydrogen/Carbon, with account-aware fallback)
+# Resolve Tier Settings (Exact agy 1.5.9 model IDs & fallback chains)
 case "$TIER" in
     pro|max)
         DEFAULT_MODEL="gemini-4-carbon-high"
         DEFAULT_EFFORT="high"
-        FALLBACK_MODEL="gemini-3.1-pro"
-        FALLBACK_EFFORT="high"
+        FALLBACK_MODELS=("gemini-4-argon-high" "gemini-3.1-pro-high" "gemini-3.1-pro" "gemini-3.8-flash-high")
         ;;
     ops|fast|middle|medium)
-        DEFAULT_MODEL="gemini-3.8-flash"
+        DEFAULT_MODEL="gemini-3.8-flash-medium"
         DEFAULT_EFFORT="medium"
-        FALLBACK_MODEL=""
-        FALLBACK_EFFORT=""
+        FALLBACK_MODELS=("gemini-3.8-flash")
         ;;
     dev|balanced|standard|*)
         DEFAULT_MODEL="gemini-4-hydrogen-high"
         DEFAULT_EFFORT="high"
-        FALLBACK_MODEL="gemini-3.8-flash"
-        FALLBACK_EFFORT="high"
+        FALLBACK_MODELS=("gemini-3.8-flash-high" "gemini-3.8-flash")
         ;;
 esac
 
@@ -137,18 +134,26 @@ if [[ -z "$EFFORT" ]]; then
     EFFORT="$DEFAULT_EFFORT"
 fi
 
-resolve_model_fallback() {
-    if [[ "$MODEL_EXPLICIT" == "false" && -n "$FALLBACK_MODEL" ]]; then
+# Fix: Prevent GEMINI_API_KEY + settings.json ("modelProvider": "gemini") OAuth hijack,
+# resolve exact agy 1.5.9 model fallbacks, and omit --effort when encoded in model ID
+# or unsupported (gemini-3.8-flash*).
+resolve_model_with_fallback() {
+    if [[ "$MODEL_EXPLICIT" == "false" && ${#FALLBACK_MODELS[@]} -gt 0 ]]; then
         local available_models=""
         if command -v agy >/dev/null 2>&1; then
-            available_models=$(agy models 2>/dev/null || true)
+            available_models=$(env -u GEMINI_API_KEY agy --settings '{"modelProvider":""}' models 2>/dev/null || true)
         fi
         if [[ -n "$available_models" && "$available_models" == *"gemini-"* ]]; then
             if ! printf '%s\n' "$available_models" | grep -qE "^${MODEL}([[:space:]]|$)"; then
                 local preferred_model="$MODEL"
-                MODEL="$FALLBACK_MODEL"
-                EFFORT="$FALLBACK_EFFORT"
-                echo "[Model Fallback] Active account does not support '${preferred_model}'; falling back to '${MODEL}' (effort: ${EFFORT})." | tee -a "$LOG_FILE"
+                local candidate=""
+                for candidate in "${FALLBACK_MODELS[@]}"; do
+                    if printf '%s\n' "$available_models" | grep -qE "^${candidate}([[:space:]]|$)"; then
+                        MODEL="$candidate"
+                        echo "[Model Fallback] Active account does not support '${preferred_model}'; falling back to '${MODEL}'." | tee -a "$LOG_FILE"
+                        break
+                    fi
+                done
             fi
         fi
     fi
@@ -159,15 +164,36 @@ resolve_model_fallback() {
     fi
 }
 
+build_session_settings_json() {
+    local target_cwd="${1:-}"
+    python3 -c '
+import json, sys
+d = {"modelProvider": ""}
+if len(sys.argv) > 1 and sys.argv[1]:
+    d["trustedWorkspaces"] = [sys.argv[1]]
+print(json.dumps(d, separators=(",", ":")))
+' "$target_cwd"
+}
+
 write_runner_script() {
+    local session_settings_json
+    session_settings_json=$(build_session_settings_json "${TARGET_GIT_DIR}")
+    local settings_sq="${session_settings_json//\'/\'\\\'\'}"
+
+    local effort_flag=""
+    if [[ "$EFFORT_EXPLICIT" == "true" && ! "$MODEL" =~ -(low|medium|high|xhigh|max)$ && "$MODEL" != *"3.8-flash"* ]]; then
+        effort_flag=" --effort \"${EFFORT}\""
+    fi
+
     cat > "$RUNNER_SCRIPT" <<RUNNER_EOF
 #!/usr/bin/env bash
 [ -f /etc/profile ] && source /etc/profile 2>/dev/null || true
 [ -f /root/.bashrc ] && source /root/.bashrc 2>/dev/null || true
 [ -f "\$HOME/.zshrc" ] && source "\$HOME/.zshrc" 2>/dev/null || true
 [ -f /etc/environment ] && export \$(grep -v '^#' /etc/environment | xargs) 2>/dev/null || true
+unset GEMINI_API_KEY
 PROMPT_CONTENT=\$(cat "${PROMPT_FILE}")
-exec agy --remote-agent --project "${REMOTE_PROJECT}" --dangerously-skip-permissions --model "${MODEL}" --effort "${EFFORT}" -i "\$PROMPT_CONTENT"
+exec env -u GEMINI_API_KEY agy --remote-agent --project "${REMOTE_PROJECT}" --dangerously-skip-permissions --settings '${settings_sq}' --model "${MODEL}"${effort_flag} -i "\$PROMPT_CONTENT"
 RUNNER_EOF
     chmod +x "$RUNNER_SCRIPT"
 }
@@ -398,7 +424,7 @@ if [[ "$IS_PVE_HOST" == "true" ]]; then
         fi
     fi
 
-    resolve_model_fallback
+    resolve_model_with_fallback
     write_runner_script
 
     echo "[Stage 2] Launching Remote Agent in PVE Zellij session '${SESSION_NAME}'..." | tee -a "$LOG_FILE"
@@ -421,7 +447,7 @@ if [[ "$IS_PVE_HOST" == "true" ]]; then
     echo "[Stage 2] Mutex lock released. Session '${SESSION_NAME}' is running." | tee -a "$LOG_FILE"
     echo "IN_PROGRESS: Session ${SESSION_NAME} running (Repo: ${REPO}, Branch: ${REMOTE_BRANCH})" > "$SIGNAL_FILE"
 else
-    resolve_model_fallback
+    resolve_model_with_fallback
     write_runner_script
 
     echo "[Stage 2] Launching Remote Agent directly from Mac via local PTY wrapper..." | tee -a "$LOG_FILE"
