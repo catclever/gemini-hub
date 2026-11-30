@@ -32,3 +32,5 @@ Spin out `benchmarks/swe_bench` from `Dalembert` into independent Pure-Remote + 
   - 集中式治理元数据 `~/.gemini/Projects/Duhem/`（`IRON_RULES.md`、`git_status.md`、`.vscode/settings.json`、`kb/modal_swe_bench_canary_sop.md`、`kb/playbook.md`）已初始化完成。
 
 - GitHub 私有仓库 `catclever/Duhem`（`https://github.com/catclever/Duhem`）已从 PVE 创建并完成推送，`origin/main` 同步至基线提交 **`50d9d1b`**。
+
+- GitHub 仓库可见性已调整为 **Public**（`https://github.com/catclever/Duhem`）。
