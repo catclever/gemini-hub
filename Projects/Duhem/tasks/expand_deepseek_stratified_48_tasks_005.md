@@ -1,7 +1,7 @@
 ---
 id: expand_deepseek_stratified_48_tasks_005
 title: Expand Stratified DeepSeek-V4.1-Flash SWE-bench Evaluation to 48 Tasks
-status: backlog
+status: completed
 priority: high
 tags:
 - swe-bench
@@ -46,3 +46,12 @@ session: null
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论
+
+- **质量与功能验证**:
+  - `swe_verified_48tasks_ds_s42`（`--stratified --seed 42 --limit 48 --concurrency 2 --profile default --model deepseek-v4.1-flash --max-budget-usd 4.0`）`48/48` 全部完成（`24 resumed + 24 executed`），**Pass@1 = `32 / 48` (`66.7%`)**，剔除 `psf__requests-1766` 后 **Clean Pass@1 = `32 / 47` (`68.1%`)**（含 `sympy__sympy-23950` `timeout_salvaged_pass`）；`Cloud OSINT Violations: 0`；批次耗时 `5624.67s`。
+  - 校准版 `duhem-forensics analyze` 结果：`RESOLVED=32, INFRA_FAULT=1, AUXILIARY_PATHOLOGY=8 (6x P3, 2x P2), CORE_REASONING_MISS=7`，识别出 **`8` 道高价值 `salvage_candidate`**（其中 `4` 题 `F2P` 100% 通过仅差 1–4 项 `P2P` 回归）。
+- **交付与账单追踪**:
+  - 完整报告：`reports/2026-12_swe_bench_verified_48tasks_and_forensics.md` + `README.md` 已推至 `catclever/Duhem`（**`8487df7`**）并同步 PVE `/root/Projects/Duhem`；
+  - Modal Billing Circuit Breaker：`OK`，最新 `Metered Cost: $1.01`（REPORT `$1.04`），**`Billed Cost: $0.00`**。

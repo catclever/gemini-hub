@@ -1,7 +1,7 @@
 ---
 id: run_layer1_forensics_on_existing_cohorts_004
 title: Run & Calibrate Layer 1 Forensics on Existing DeepSeek & HY4 Cohorts
-status: in_progress
+status: completed
 priority: high
 tags:
 - forensics
@@ -48,3 +48,14 @@ session: conversation://v1/default/jetski_remote_agents_3p_devbox/a3dc1c22-5c8b-
 - [x] 完成 5 项分类器偏差校准、58 项 stdlib 回归单测并推送 `origin/main`
 - [x] 更新 `kb/layer1_forensics_spec.md` 规范
 - [ ] PVE 拉取最新 `main` 重跑全量队列（`ds-24`、`ds-12`、`hy4-v3`）并发布 `reports/` 对比摘要
+
+## 验证结论
+
+- **质量与功能验证**:
+  - 依据真实 PVE 轨迹暴露的 5 项偏差，完成 `duhem/forensics/` v2 校准并新增 6 份脱敏一手回归夹具（`tests/fixtures/real_traces_v3_sample/`，`d84ec44`）；离线单测 `python3 -m unittest discover -s tests -v` -> **`Ran 58 tests in 0.187s — OK`**。
+  - PVE 同步 `8487df7` 后对全量队列重跑 `.venv/bin/duhem-forensics analyze` & `compare`：
+    - `swe_verified_12repos_ds_s42`：`RESOLVED=9, INFRA_FAULT=1 (psf__requests-1766), AUXILIARY_PATHOLOGY=1 (P2), CORE_REASONING_MISS=1`，`Clean Pass@1 = 81.8% (9/11)`；
+    - `swe_verified_12repos_hy4_s42_v3`：`RESOLVED=5, INFRA_FAULT=0, AUXILIARY_PATHOLOGY=7 (7x P3 + 7x P1, P4=0)`，消除 `sphinx-9258` 误杀并完整捕获 `hy4` 7 次 Git 考古+零编辑超时；
+    - `swe_verified_24tasks_ds_s42`：`RESOLVED=17, INFRA_FAULT=1, AUXILIARY_PATHOLOGY=4, CORE_REASONING_MISS=2`，`Clean Pass@1 = 73.9% (17/23)`。
+- **交付与环境流向**:
+  - 代码与实测对比报告发布于 `catclever/Duhem`（`d84ec44` -> `8487df7`，含 `reports/2026-12_swe_bench_verified_48tasks_and_forensics.md`），知识库更新 `kb/layer1_forensics_spec.md` 与 `kb/48tasks_and_forensics_2026_12.md`。
