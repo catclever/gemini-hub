@@ -1,14 +1,14 @@
 ---
 id: polish_eval_policy_guidance_and_workspace_cd_037
 title: Polish PolicyMode::Eval Workspace cd, Env Prefixes & Actionable Error Hints
-status: backlog
+status: active
 priority: medium
 tags:
 - policy
 - eval
 - rust
 - pve
-session: null
+session: conversation://67638433-3adf-472d-a53f-8ead63fd7f3a
 ---
 
 # Polish PolicyMode::Eval Workspace cd, Env Prefixes & Actionable Error Hints

@@ -1,7 +1,7 @@
 ---
 id: implement_token_telemetry_and_runtime_guardrails_021
 title: Implement Token Telemetry & Layer 3 Runtime Guardrails in Dalembert
-status: backlog
+status: active
 priority: high
 tags:
 - layer3
