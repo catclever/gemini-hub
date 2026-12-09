@@ -1,5 +1,7 @@
 # Next-Gen Continuous-to-Text Translator Blueprint: Gated Residual Anchor & Decoupled Termination
 
+> **状态归档（2026-12-09，#030 已关闭）**：本蓝图中的核心机制（无偏中心锚点 + 去中心邻域卷积 + 解耦终止头 + 仅邻居扰动）已在 **Phase 2 v3 (`#088` / `#091`)** 中作为 32-D 版 [`ContinuousToTextTranslator32DCUDA`](file:///Users/kael/workbench/HollyShit/model/phase2_translator_v3_cuda.py) 正式落地封板（Omni `99.999%`）；随后在 **Phase 4 v4.3 (`#097` / `#098`)** 中，主线左脑 [`SimplexFlowBrocaV43`](file:///Users/kael/workbench/HollyShit/model/phase4_v43_simplex_flow_cuda.py) 改在 8,000 维词表概率单纯形上直接做连续流匹配并直出词表概率，不再依赖外部 Translator 出口。因此 `#030` 的旧版 1024-D 方案已由上述两条演进路径正式替代。
+
 ## 1. 架构目标
 融合旧版 `omni_translator`（点对点坐标识别强、罕见专有名词准确率高）与新版 `s32_clean`（零乱码尾巴、英文代码语法纠错好）的双重优势。
 

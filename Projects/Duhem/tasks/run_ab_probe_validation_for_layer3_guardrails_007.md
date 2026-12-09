@@ -1,14 +1,14 @@
 ---
 id: run_ab_probe_validation_for_layer3_guardrails_007
 title: 'Run A/B Probe Validation: Baseline vs Layer 3 Guardrails & Policy Polish'
-status: backlog
+status: active
 priority: high
 tags:
 - ab-test
 - layer2
 - layer3
 - modal
-session: null
+session: conversation://ff1557f6-91c8-450a-a1cb-4e0e3f1d89bb
 ---
 
 # Run A/B Probe Validation: Baseline vs Layer 3 Guardrails & Policy Polish

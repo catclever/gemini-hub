@@ -1,7 +1,7 @@
 ---
 id: implement_gated_residual_anchor_translator_030
 title: Implement Next-Gen Gated Residual Anchor & Decoupled Termination Translator
-status: backlog
+status: completed
 priority: low
 tags:
 - translator

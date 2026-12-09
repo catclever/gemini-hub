@@ -1,14 +1,14 @@
 ---
 id: implement_token_telemetry_and_runtime_guardrails_021
 title: Implement Token Telemetry & Layer 3 Runtime Guardrails in Dalembert
-status: active
+status: completed
 priority: high
 tags:
 - layer3
 - guardrails
 - telemetry
 - swe-bench
-session: null
+session: conversation://ff1557f6-91c8-450a-a1cb-4e0e3f1d89bb
 ---
 
 # Implement Token Telemetry & Layer 3 Runtime Guardrails in Dalembert
@@ -37,8 +37,15 @@ session: null
    - Preserve 1-arg `EventEmitter` blocks (`do |data|`), `cloud_tools: []` per-stage instantiation, `Descartes::Tool::Base.tool_name`, and 2-arg `agent.execute` spec stubs.
    - Add thorough RSpec specs in `spec/dalembert/workflows/swe_bench_workflow_spec.rb` (and `hub_session_swe_bench_spec.rb`), verify `bundle exec rspec` passes 100%, update `kb/`, push to `catclever/Dalembert`, and deploy Railway (`dalembert-server`).
 
-## 实施要点
-<!-- 涉及的核心模块、关键逻辑或接口定义 -->
-
 ## 交付验收清单
-- [ ] 核心实现步骤 1
+- [x] `token_usage` 遥测提取、`:token_usage` 事件透传（`HubExtension` `"token_usage"` `stream_event`）及 `[TOKEN_USAGE] {...}` 阶段/全局汇总日志落地
+- [x] `StageGuardrailState` 与 4 项 Layer 3 动态护栏（`EDIT_THRASH_STEPBACK`、`SIBLING_REGRESSION_GATE`、`ZERO_EDIT_WATCHDOG` / `POLICY_AND_ANTI_ARCHAEOLOGY`、`CONVERGE_AND_SUBMIT`）及 `guardrails` A/B 开关实现
+- [x] `swe_bench_workflow_spec.rb` 与 `hub_session_swe_bench_spec.rb` 新增完整 RSpec 单元测试并清理草稿/备份文件
+- [x] 更新知识库 `kb/layer3_telemetry_and_guardrails.md`，提交并推送至 `origin/main` 触发 Railway 部署
+
+## 验证结论
+- **质量验收**：合并后在 `/Users/kael/workbench/ruby_lab/Dalembert` 执行全量测试 `bundle exec rspec` → **`120 examples, 0 failures`**（耗时 `0.1074s`，exit code `0`）。
+- **交付轨迹**：
+  - Commit SHA: `8eedd41` (`feat: implement token telemetry and Layer 3 runtime guardrails`, 4 files changed, 1513 insertions, 26 deletions)
+  - Push Target: `https://github.com/catclever/Dalembert.git` (`04ec92a..8eedd41 main -> main`)
+  - Deployment: Railway `humorous-courage / production` deployment `8411719137` 已触发（`in_progress`）。
