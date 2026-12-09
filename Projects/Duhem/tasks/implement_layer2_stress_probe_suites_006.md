@@ -1,14 +1,14 @@
 ---
 id: implement_layer2_stress_probe_suites_006
 title: Implement Layer 2 Stress-Probe Suites (v1_stress_12) & Token Telemetry Parsing
-status: backlog
+status: completed
 priority: high
 tags:
 - layer2
 - probes
 - forensics
 - telemetry
-session: null
+session: conversation://v1/default/jetski_remote_agents_3p_devbox/a3dc1c22-5c8b-40b7-a464-a279c99e40d8
 ---
 
 # Implement Layer 2 Stress-Probe Suites (v1_stress_12) & Token Telemetry Parsing
@@ -37,7 +37,20 @@ session: null
    - Verify `python3 -m unittest discover -s tests -v` passes 100%, update `kb/` (`layer2_probes_spec.md`), and push to `catclever/Duhem`.
 
 ## 实施要点
-<!-- 涉及的核心模块、关键逻辑或接口定义 -->
+- `duhem/probes/manifests/v1_stress_12.json` & `duhem/probes/registry.py`: 固化 12 题、5 大分类清单与 `ProbeCase` / `ProbeSuite` 数据模型，提供 `list_probe_suites()`、`load_probe_suite()`、`filter_probes_by_category()`、`get_probe_instance_ids()`、`get_probe_category_map()`，并在 `pyproject.toml` 注册 `duhem-probes` 脚本入口与 `manifests/*.json` package-data。
+- `duhem/probes/cli.py`: 实现 `list`、`run-cmd`、`compare` 子命令（支持 `--suite`、`--category`、`--json`、`--out`）。
+- `duhem/swe_bench/modal_batch.py`: `select_instances` 与 CLI 接入 `--probe-suite` / `--probe-category`，当指定 `--probe-suite` 且未显式传入 `--limit` 时保留全部 12 题（同时维持默认 `parse_args([]).limit == 10` 向后兼容），并在 `batch_summary.json` / `REPORT.md` / dry-run 表中记录套件信息。
+- `duhem/forensics/{schemas,trace_parser,classifiers,reporter,cli}.py`: 新增 `parse_token_usage()` 解析 `[TOKEN_USAGE]` JSON 行（旧日志优雅降级 `None`）；`analyze_cohort` / `compare_cohorts` 与 `duhem-forensics` CLI 支持 `--probe-suite` 按探针分类聚合通过率，并在存在 token 数据时渲染汇总与对比列。
 
 ## 交付验收清单
-- [ ] 核心实现步骤 1
+- [x] `duhem/probes/`（`v1_stress_12.json`、`registry.py`、`cli.py`）与 `pyproject.toml` 入口配置
+- [x] `modal_batch.py` 集成 `--probe-suite` 与 `--probe-category`
+- [x] `duhem/forensics/` 接入 `[TOKEN_USAGE]` 解析与按探针分类聚合报告
+- [x] `tests/test_probes.py` 全量单测通过并沉淀 `kb/layer2_probes_spec.md`
+
+## 验证结论
+- **质量与单测验收**：
+  - `python3 -m unittest discover -s tests -v`（由 `dev` 子代理于交付代码定版后执行）：**Ran 66 tests in 0.676s — OK**（0 failures，覆盖 `test_eval_specs_and_batch.py`、`test_forensics.py` 与新增 `test_probes.py` 8 项回归）。
+  - `python3 -m duhem.probes.cli list` 与 `python3 -m duhem.probes.cli run-cmd` 现场输出 12/12 探针与 5 类计数（4/3/2/2/1）及 PVE `--probe-suite v1_stress_12` 命令。
+- **交付轨迹**：
+  - `catclever/Duhem` `main` 已提交并推送至 `e01f8b4`；`catclever/gemini-hub` `kb/layer2_probes_spec.md`、`kb/knowledge.md` 与任务卡 `#006` 同步推送。
