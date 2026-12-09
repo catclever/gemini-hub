@@ -1,14 +1,14 @@
 ---
 id: run_layer1_forensics_on_existing_cohorts_004
 title: Run & Calibrate Layer 1 Forensics on Existing DeepSeek & HY4 Cohorts
-status: backlog
+status: in_progress
 priority: high
 tags:
 - forensics
 - layer1
 - offline
 - pve
-session: null
+session: conversation://v1/default/jetski_remote_agents_3p_devbox/a3dc1c22-5c8b-40b7-a464-a279c99e40d8
 ---
 
 # Run & Calibrate Layer 1 Forensics on Existing DeepSeek & HY4 Cohorts
@@ -35,7 +35,16 @@ session: null
 - Calibrated classifier changes (if any) backed by passing `tests/test_forensics.py` unit tests and a concise `reports/` summary.
 
 ## 实施要点
-<!-- 涉及的核心模块、关键逻辑或接口定义 -->
+- **2026-12-09 v2 分类器校准（Cloud 已合入 `origin/main`，待 PVE 拉取全量重跑）**：
+  1. `trace_parser.py` / `schemas.py`：解析 EnginEdge v3 `[Tool Call]` 的 JSON 字符串 `arguments` 为排序后的 `canonical_args`；正确归并 `[Tool Result]` 避免重复事件与源码误报拒绝；新增 `solver_timed_out`（覆盖 `Headless agent timed out after \d+ seconds`）及基于工具步数的 `turn_count_observed` / `phase_first_turn` 近似。
+  2. `INFRA_FAULT`：跳过 `[Tool Call]`/`[Tool Result]`/`[Thought]` 载荷与良性 `weak version GLIBC` 警告（修复 `sphinx-9258` 误判）；新增 `infra_upstream_external_network` 识别 `psf__requests-1766`（`SWE-bench#701` `httpbin` 坏题）。
+  3. `P4`：排除 `read_file`/`grep_search` 等只读浏览工具正文，并增加零编辑守卫（修复 `pylint-6528` / `hy4` 零编辑误报）。
+  4. `P1`：基于 `solver_timed_out` 增加 Zero-Edit Stall / Analysis Paralysis 覆盖，并同步更新 `timeout_with_nonempty_patch` 与 `timeout_salvaged_pass`。
+  5. `P3` & `P2`：`P3` 拆分阻塞性摩擦与可恢复轻度摩擦（`minor_policy_rejections` 不覆盖 `P1`/`P2`/`P4`/`P5`/`P6` 或 `CORE_REASONING_MISS`），新增 `git_archaeology` 显式探针识别；`P2` 改为按 `(tool_name, canonical_args)` 判重并新增 `edit_oscillation` 规则。
+  6. 回归验证：`python3 -m unittest discover -s tests -v`（58/58 通过），6 份真实夹具 `tests/fixtures/real_traces_v3_sample` 全量校准通过（`RESOLVED=1, INFRA_FAULT=1, AUXILIARY_PATHOLOGY=3, CORE_REASONING_MISS=1`）。
 
 ## 交付验收清单
-- [ ] 核心实现步骤 1
+- [x] PVE 初跑既有队列并提取 6 份真实校准夹具（`tests/fixtures/real_traces_v3_sample/`）
+- [x] 完成 5 项分类器偏差校准、58 项 stdlib 回归单测并推送 `origin/main`
+- [x] 更新 `kb/layer1_forensics_spec.md` 规范
+- [ ] PVE 拉取最新 `main` 重跑全量队列（`ds-24`、`ds-12`、`hy4-v3`）并发布 `reports/` 对比摘要
