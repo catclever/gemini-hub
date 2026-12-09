@@ -22,4 +22,4 @@
 - **防污染作用域约束**: 严禁从全局容器（如 `main`, `body`）向下做无限制的泛 DOM 扫描，防止意外抓取到右侧/底部“当前播放队列”抽屉中的后台临时歌曲数据。所有 Fiber 爬取必须严格绑定在当前视图的 Header / Title 或 Toolbar 上。
 
 ## [Ops Agent]
-- **CDP 脚本执行环境**: 执行基于 WebSocket 的 CDP 探针脚本时，使用 Node.js 配合 `/tmp/cdp_tool/node_modules/ws`，并指定 `BypassSandbox: true` 保证本地环回网络连通性。
+- **CDP 脚本执行环境**: 执行基于 WebSocket 的 CDP 探针脚本时，使用 Node.js 配合 `/tmp/cdp_tool/node_modules/ws`；因沙箱默认阻断本地环回网络，若该命令前缀尚未获得持久化白名单放行，严禁子代理自行触发 `BypassSandbox: true` 弹窗，须立即通过 `[ESCALATE_TO_PARENT]` 挂起交由主 Agent 在主对话窗口提权执行。

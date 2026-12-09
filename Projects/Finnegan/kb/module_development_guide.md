@@ -1,343 +1,141 @@
 ---
-description: 'Finnegan 模块与插件开发指南（涵盖内置静态模块 =y 与外部独立单文件/目录插件 =m 的完整开发流程、契约参考与代码示例）'
+title: Finnegan 外部插件与模块开发指南 (Host Freeze v1.0 SDK Guide)
+description: Finnegan Host Freeze v1.0 外部单文件 .plugin 开发指南（含 :前缀 capture_card 协议、Card.Meta
+  自定义字段、ExternalCardHost UI 协议与 curio.plugin 参考范式）
+date: '2026-11-17'
 ---
 
-# Finnegan 模块与插件开发指南 (Module & Plugin Developer Guide)
+# Finnegan 外部插件与模块开发指南 (Host Freeze v1.0 SDK Guide)
 
-Finnegan 支持两种完全同构的模块开发与分发方式：
-- **模式一：内置模块（Built-in `=y`）**：位于源码树 `modules/<name>/`，与宿主一同静态编译，适合官方核心模块或高频调用的基础设施模块。
-- **模式二：外部热插拔插件（External `=m`）**：部署于用户目录 `<home>/.finnegan/plugins/`，支持**单文件 `.plugin` 二进制**或**多语言插件目录（`plugin.yml`）**，无需重新编译 Finnegan 本体即可热插拔或覆盖同名内置模块。
+在 Host Freeze v1.0 架构下，`Finnegan.app` 作为固化微内核基座运行，所有新增业务能力（新探测源、新卡片品类、`:前缀` 录入语法、专属卡片 UI）均可直接开发为独立 `.plugin` 单文件并放入 `<home>/.finnegan/plugins/` 免重装热生效。仓库内的 [`plugins/curio/`](file:///Users/kael/Projects/Finnegan/plugins/curio/main.go) 是官方标准参考实现。
 
 ---
 
-## 1. 模式一：开发内置模块 (`modules/<name>/`)
+## 1. 单文件 `.plugin` 标准开发范式（参考 `plugins/curio/`）
 
-### 1.1 目录结构规范
+### 1.1 推荐源码目录结构
 ```text
-modules/<name>/
-├── module.go          # 实现 module.Module, ManifestProvider, CommandProvider, ActionProvider
-├── module_test.go     # 单元测试（验证 Manifest、Commands 与 Action 路由）
-└── ...                # 模块内部子包（注意：仅允许依赖 Finnegan/core/*，严禁跨模块依赖）
+plugins/<name>/
+├── main.go          # CLI 入口（--finnegan-manifest / --finnegan-ui / stdin JSON 路由）
+├── ui.js            # 框架无关 ESM 卡片渲染器（通过 //go:embed ui.js 嵌入二进制）
+├── <domain>.go      # 业务逻辑（如多模态解析、网络抓取、落盘辅助）
+└── main_test.go     # 独立单元测试
 ```
-
-> **铁律**：模块内部若需调用大模型，必须统一使用 [`Finnegan/core/llm`](file:///Users/kael/Projects/Finnegan/core/llm/client.go)（`corellm.GenerateCompletion` 与 `corellm.CleanJSONText`），**严禁** import 其他模块的子包（例如 `Finnegan/modules/bugu/...`）。
-
-### 1.2 完整后端模板 (`modules/example/module.go`)
-```go
-package example
-
-import (
-	"context"
-	"fmt"
-
-	corellm "Finnegan/core/llm"
-	coremodels "Finnegan/core/models"
-	"Finnegan/core/module"
-)
-
-type ExampleConfig struct {
-	Endpoint string `yaml:"endpoint"`
-	LLMID    string `yaml:"llm_id"`
-}
-
-type ExampleModule struct {
-	cfg *ExampleConfig
-	ctx *module.Context
-}
-
-// 编译期接口契约检查
-var _ module.Module = (*ExampleModule)(nil)
-var _ module.ManifestProvider = (*ExampleModule)(nil)
-var _ module.CommandProvider = (*ExampleModule)(nil)
-var _ module.ActionProvider = (*ExampleModule)(nil)
-
-func init() {
-	module.Register(&ExampleModule{})
-}
-
-func (m *ExampleModule) Name() string {
-	return "example"
-}
-
-func (m *ExampleModule) ConfigTarget() interface{} {
-	if m.cfg == nil {
-		m.cfg = &ExampleConfig{
-			Endpoint: "https://api.example.com",
-			LLMID:    "default",
-		}
-	}
-	return m.cfg
-}
-
-func (m *ExampleModule) Init(ctx *module.Context) error {
-	m.ctx = ctx
-	return nil
-}
-
-func (m *ExampleModule) Bindings() []interface{} {
-	return []interface{}{m}
-}
-
-// 1. 自描述清单：声明主题色、信标动画、收集按钮覆写策略、专属卡片类型与命令
-func (m *ExampleModule) GetManifest() module.ModuleManifest {
-	return module.ModuleManifest{
-		Name:       "example",
-		Version:    "1.0.0",
-		ThemeColor: "#10b981",   // 翡翠绿主题光效
-		BeaconType: "radar",     // 可选："radar" | "butterfly" | "none"
-		PromotionStrategy: &module.PromotionStrategySpec{
-			Icon:             "anchor_comment",          // "default_book" 或 "anchor_comment"
-			Tooltip:          "附着母卡收录（附带批注）",
-			HasCommentPrompt: true,
-			Placeholder:      "写下你的批注（回车直接收录）...",
-			BindMotherCard:   true,
-		},
-		CardTypes: []module.CardTypeSpec{
-			{Type: "example_card"},
-		},
-		Commands: m.GetCommands(),
-	}
-}
-
-// 2. 声明 Omnibar 斜杠命令
-func (m *ExampleModule) GetCommands() []module.CommandDef {
-	return []module.CommandDef{
-		{
-			ID:          "example:scan",
-			Name:        "示例深空探测",
-			Trigger:     "ex",
-			Description: "围绕选定卡片触发探测",
-			Namespace:   "example",
-			IsPrimary:   true,
-			Params: []module.ParamSpec{
-				{
-					Name:                "card",
-					Type:                module.ParamTypeCard,
-					Description:         "选择目标母卡",
-					DataSource:          "cards",
-					RequireKeywords:     true,
-					ExcludedTypes:       []string{"note"},
-					AutoStageToViewport: true,
-				},
-			},
-		},
-	}
-}
-
-// 3. 执行 Omnibar 命令并通过 HostAPI 流式投递卡片
-func (m *ExampleModule) ExecuteCommand(ctx context.Context, cmdID string, params map[string]interface{}) (interface{}, error) {
-	if cmdID != "example:scan" {
-		return nil, fmt.Errorf("unknown command: %s", cmdID)
-	}
-
-	var motherCardID, content string
-	if cardMap, ok := params["card"].(map[string]interface{}); ok {
-		motherCardID, _ = cardMap["id"].(string)
-		content, _ = cardMap["content"].(string)
-	}
-
-	go func() {
-		if m.ctx != nil && m.ctx.Host != nil {
-			// 如需调用 LLM：
-			llmCfg := m.ctx.LLMs["default"]
-			_, _ = corellm.GenerateCompletion(ctx, llmCfg, llmCfg.DefaultModel, content)
-
-			// 实时向 3D 星空舞台投递生成的卡片
-			m.ctx.Host.SpawnCard(coremodels.BabelCard{
-				Origin:        "example",
-				Title:         "Example Echo",
-				Content:       "探测返回的灵感内容",
-				EchoOf:        motherCardID,
-				MatchedAnchor: "核心锚点",
-			})
-			// 通知宿主本次会话完成，收起雷达/蝴蝶信标
-			m.ctx.Host.CompleteSession(motherCardID)
-		}
-	}()
-
-	return map[string]interface{}{"status": "triggered", "card_id": motherCardID}, nil
-}
-
-// 4. 响应前端卡片内部触发的自定义动作
-func (m *ExampleModule) ExecuteAction(ctx context.Context, actionID string, payload map[string]interface{}) (interface{}, error) {
-	if actionID == "refresh_price" {
-		return map[string]interface{}{"status": "ok"}, nil
-	}
-	return nil, fmt.Errorf("unknown action: %s", actionID)
-}
+一键编译安装（纯 Go 零 CGO 依赖）：
+```bash
+CGO_ENABLED=0 go build -o ~/Documents/Finnegan/.finnegan/plugins/<name>.plugin ./plugins/<name>
 ```
-
-### 1.3 挂载内置模块
-在根包 [`main.go`](file:///Users/kael/Projects/Finnegan/main.go) 顶部添加一行空白导入即可完成编译期挂载（无需修改 `app.go` 或任何核心代码）：
-```go
-import (
-	_ "Finnegan/modules/example"
-)
-```
+编译落盘后，正在运行的 `Finnegan.app` 会通过 `fsnotify` 自动检测并热挂载（也可在 OmniBar 输入 `/reload` 手动刷新）。
 
 ---
 
-## 2. 模式二：开发外部独立插件 (`~/.finnegan/plugins/`)
+## 2. 后端协议全集 (`--finnegan-manifest` / `stdin` / `stdout`)
 
-外部插件运行在独立子进程中，与内置模块享有**完全相同的能力**（斜杠命令、母卡连线、信标动画、收集按钮批注覆写、自定义卡片 UI）。
-
-### 2.1 方式 A：单文件自包含 `.plugin` 二进制（推荐 Go 开发者）
-将后端逻辑与编译后的前端 `ui.js` 通过 `//go:embed` 打包进单个二进制文件 `<name>.plugin`，放入 `<home>/.finnegan/plugins/<name>.plugin`（赋予可执行权限 `chmod +x`）。
-
-```go
-package main
-
-import (
-	_ "embed"
-	"encoding/json"
-	"fmt"
-	"os"
-)
-
-//go:embed dist/ui.js
-var uiBundle []byte
-
-func main() {
-	// 1. 响应宿主清单探测
-	if len(os.Args) > 1 && os.Args[1] == "--finnegan-manifest" {
-		manifest := map[string]interface{}{
-			"name":        "taobao",
-			"version":     "1.0.0",
-			"description": "淘货灵感雷达插件",
-			"themeColor":  "#ff5000",
-			"beaconType":  "radar",
-			"promotionStrategy": map[string]interface{}{
-				"icon":             "anchor_comment",
-				"tooltip":          "附带心愿批注收入星轨",
-				"hasCommentPrompt": true,
-				"placeholder":      "备注预算或入手理由...",
-				"bindMotherCard":   true,
-			},
-			"cardTypes": []map[string]interface{}{
-				{"type": "taobao_item", "uiEntry": "/api/plugins/taobao/ui.js"},
-			},
-			"commands": []map[string]interface{}{
-				{
-					"id":          "taobao:hunt",
-					"name":        "淘货雷达",
-					"trigger":     "tb",
-					"description": "根据灵感卡片搜寻好物",
-					"isPrimary":   true,
-				},
-			},
-		}
-		_ = json.NewEncoder(os.Stdout).Encode(manifest)
-		return
-	}
-
-	// 2. 响应宿主前端 UI Bundle 提取
-	if len(os.Args) > 1 && os.Args[1] == "--finnegan-ui" {
-		_, _ = os.Stdout.Write(uiBundle)
-		return
-	}
-
-	// 3. 处理命令 / 动作调用（读取 stdin JSON，输出 NDJSON 流）
-	var req struct {
-		Type   string                 `json:"type"`   // "command" | "action" | "promote_hook"
-		ID     string                 `json:"id"`     // 命令 ID 或动作 ID
-		Params map[string]interface{} `json:"params"` // 参数载荷
-	}
-	if err := json.NewDecoder(os.Stdin).Decode(&req); err != nil {
-		fmt.Fprintf(os.Stderr, "invalid input: %v\n", err)
-		os.Exit(1)
-	}
-
-	// 流式输出第 1 张卡片（宿主立即渲染上屏）
-	emitNDJSON(map[string]interface{}{
-		"event": "spawn_card",
-		"card": map[string]interface{}{
-			"origin":         "taobao",
-			"title":          "复古黄铜台灯",
-			"content":        "手工锻造黄铜灯罩，暖光护眼",
-			"source_url":     "https://item.taobao.com/...",
-			"matched_anchor": "书房器物",
-		},
-	})
-
-	// 结束会话并输出最终结果
-	emitNDJSON(map[string]interface{}{
-		"event":   "complete_session",
-		"card_id": "",
-	})
-	emitNDJSON(map[string]interface{}{
-		"result": map[string]interface{}{"status": "ok"},
-	})
-}
-
-func emitNDJSON(v interface{}) {
-	b, _ := json.Marshal(v)
-	fmt.Println(string(b))
+### 2.1 清单声明 (`<binary> --finnegan-manifest`)
+输出 `ModuleManifest` JSON：
+```json
+{
+  "name": "curio",
+  "version": "1.0.0",
+  "description": "商品网页快照与恋物藏品",
+  "themeColor": "#10b981",
+  "beaconType": "none",
+  "cardTypes": [
+    {
+      "type": "curio",
+      "name": "奇物标本",
+      "description": "商品网页快照与恋物藏品",
+      "icon": "🏺",
+      "prefix": ":curio",
+      "submitLabel": "标本入库",
+      "badgeColor": "#10b981",
+      "selectable": true,
+      "uiEntry": "/api/plugins/curio/ui.js"
+    }
+  ],
+  "commands": [
+    {
+      "id": "curio:ingest",
+      "name": "奇物截图入库",
+      "trigger": "curio",
+      "description": "从本地截图路径提取奇物标本卡片",
+      "namespace": "curio",
+      "isPrimary": true
+    }
+  ]
 }
 ```
 
-### 2.2 方式 B：目录型插件 (`<home>/.finnegan/plugins/<name>/plugin.yml`)
-适合使用 Python / Node.js / Rust 快速编写插件：
-```text
-~/.finnegan/plugins/my_plugin/
-├── plugin.yml     # 插件元数据清单
-├── plugin         # 可执行脚本或二进制（chmod +x）
-└── ui.js          # 可选：自定义卡片渲染组件 ESM bundle
+### 2.2 子进程环境变量与请求格式
+宿主每次调用插件时自动注入环境变量：
+- `FINNEGAN_HOME`：用户数据根目录（内含 `Scattering/`、`assets/`、`archives/`）。
+- `FINNEGAN_PLUGIN_DATA_DIR`：插件专属数据目录 `<home>/.finnegan/data/<name>`。
+
+`stdin` 传入单行 JSON：
+```json
+{
+  "method": "capture_card | execute_command | execute_action",
+  "id": "curio",
+  "params": { ... },
+  "llms": { "satan_gemini": { "provider": "gemini", "api_key": "...", "default_model": "gemini-3.8-flash" } },
+  "config": { ... }
+}
 ```
-`plugin.yml` 示例：
-```yaml
-name: my_plugin
-version: "0.1.0"
-description: "自定义外部插件"
-executable: "./plugin"
-ui_bundle: "ui.js"
-theme_color: "#a855f7"
-beacon_type: "butterfly"
-promotion_strategy:
-  icon: "anchor_comment"
-  tooltip: "附带批注收集"
-  has_comment_prompt: true
-  placeholder: "输入批注..."
-  bind_mother_card: true
-commands:
-  - id: "my_plugin:run"
-    name: "运行外部插件"
-    trigger: "mp"
-    description: "触发自定义外部插件"
-    is_primary: true
+
+### 2.3 处理 `:前缀` 新卡录入 (`method == "capture_card"`)
+当用户在 OmniBar 输入 `:curio 备注 #标签`（可附带粘贴图片）按 `⌘+↵` 时，宿主调用 `capture_card`，插件只需向 `stdout` 返回 `CaptureResult`：
+```json
+{
+  "result": {
+    "title": "Sony Walkman TPS-L2",
+    "body": "成色极佳的初代磁带机",
+    "fileExt": ".curio.md",
+    "tags": ["复古数码"],
+    "images": ["curio/20261117-hero-01J.png"],
+    "meta": {
+      "brand": "Sony",
+      "platform": "闲鱼",
+      "price": "¥2800",
+      "intent": "wish",
+      "availability": "available"
+    }
+  }
+}
 ```
+宿主会自动生成标准 YAML Frontmatter 并将 `meta` 内的自定义字段原位内联写入 `<home>/Scattering/YYYYMMDD-HHMM-<slug>.curio.md`，随后加载上屏。
+
+### 2.4 流式飞入临时卡片 (`method == "execute_command"`)
+对于雷达/搜索类命令，插件可在运行过程中随时按行打印 NDJSON：
+- `{"event": "spawn_card", "card": {"origin": "my_mod", "title": "...", "content": "...", "echoOf": "...", "meta": {...}}}`
+- `{"event": "complete_session", "cardId": "..."}`
+- 最后一行输出 `{"result": {"status": "ok"}}`。
 
 ---
 
-## 3. 前端扩展机制与自定义卡片 UI 开发
+## 3. 前端卡片 UI 沙箱协议 (`--finnegan-ui` / `ui.js`)
 
-### 3.1 收集按钮覆写 (`PromotionStrategySpec`)
-无需编写任何前端代码，只需在 `GetManifest()` 或 `plugin.yml` 中配置 `PromotionStrategy`，[`CardCollectControl.svelte`](file:///Users/kael/Projects/Finnegan/frontend/src/components/cards/CardCollectControl.svelte) 即会自动为 `card.origin === "<module_name>"` 的临时卡片启用对应收集体验：
-- `icon: "default_book"` + `hasCommentPrompt: false`：默认「翻开典籍加页」动效，点击即刻落盘。
-- `icon: "anchor_comment"` + `hasCommentPrompt: true` + `bindMotherCard: true`：点击后展开内联批注输入框，回车后将卡片连同用户批注作为子卡绑定至母卡并折叠进母卡叠层。
+外部 `ui.js` 通过 `ExternalCardHost.svelte` 沙箱挂载，**不依赖主包 Svelte 版本**，任何原生 JS、Preact、Vue 或编译为 Custom Element 的 Svelte 5 组件均可永久兼容：
 
-### 3.2 自定义卡片组件注册 (`CardTypeSpec` & `ui.js`)
-1. **内置模块卡片组件**：
-   在 `frontend/src/components/cards/` 下创建 `<Name>CardBody.svelte`，并在 [`cardRegistry.ts`](file:///Users/kael/Projects/Finnegan/frontend/src/components/cards/cardRegistry.ts) 的 `builtinRegistry` 中注册。
-2. **外部插件动态 `ui.js` 组件**：
-   外部插件只需导出一个符合 Svelte 组件挂载签名（或 Custom Element 包装器）的 `default` 导出，构建为单文件 ESM `ui.js`。组件接收以下标准 Props：
-   - `card: CosmicCard`：卡片完整数据对象。
-   - `isFocused: boolean`：`false` 为 200×190 散落态，`true` 为 420×420 居中聚焦态。
-   - `displayTime: string`：已由全局时钟计算好的相对时间字符串。
-3. **在卡片内调用模块后端动作**：
-   前端组件可通过 Wails 统一桥接函数直接触发模块后端的 `ActionProvider.ExecuteAction`：
-   ```ts
-   import { ExecuteModuleAction } from '../../wailsjs/go/main/App.js';
-
-   await ExecuteModuleAction('atproto', 'fetch_comments', {
-     uri: card.sourceUrl,
-     parentCardId: card.id,
-   });
-   ```
-
----
-
-## 4. 模块开发自检清单 (Verification Checklist)
-
-1. **零耦合检查**：运行 `go list -f '{{.Imports}}' .`，确认根包不直接依赖 `Finnegan/modules/<name>/...` 子包；模块内部不依赖其他兄弟模块。
-2. **契约完整性测试**：在 `modules/<name>/module_test.go` 中编写单元测试，断言 `GetManifest()` 返回的 `Name`、`ThemeColor`、`BeaconType`、`PromotionStrategy` 与 `GetCommands()` 符合预期。
-3. **空指针防御**：在 `Init(ctx *module.Context)` 与 `ExecuteCommand` 中安全判空 `ctx != nil`、`ctx.LLMs != nil`、`ctx.Host != nil`，确保模块在无宿主 Mock 环境下可独立单测。
+```js
+export default {
+  mount(container, props, host) {
+    function render(p) {
+      const { card, isFocused, displayTime } = p;
+      const price = card.meta?.price ?? '';
+      container.innerHTML = isFocused
+        ? `<div class="focused-view"><h2>${card.title}</h2><div>${price}</div></div>`
+        : `<div class="scatter-view"><strong>${card.title}</strong><span>${displayTime}</span></div>`;
+    }
+    render(props);
+    return {
+      update(nextProps) { render(nextProps); },
+      destroy() { container.innerHTML = ''; },
+    };
+  }
+};
+```
+**`host` 注入能力参考**：
+- `host.resolveAssetUrl(img)`：将相对资源路径（如 `curio/xxx.png`）解析为 `/api/assets/curio/xxx.png`。
+- `host.openURL(urlOrPath)`：通过系统默认浏览器或应用打开外部链接或本地快照路径。
+- `host.emitTagClick(tag)`：触发 3D 星空舞台冰蓝突触标签召回连线。
+- `host.executeAction(actionId, payload)`：回调本插件后端的 `execute_action` 方法。

@@ -10,7 +10,11 @@
 ## [Main Agent]
 - Maintain architectural purity.
 - Trigger ops to sync or build when necessary.
-- **Strict Compilation Rule**: Default to PVE for ALL development and compilation tasks (Go build, Wails build, npm install). NEVER compile locally on Mac unless explicitly requested by the user.
+- **Strict Compilation Rule**: Default to PVE for ALL development, unit testing, and Linux compilation tasks (Go test/build, `wails build -tags webkit2_41`, `npm install`). NEVER compile locally on Mac for routine dev/test unless explicitly requested by the user **or** when executing macOS `.app` packaging.
+- **macOS Packaging & `/Applications` Install Iron Rule (Mac 打包即签名并安装铁律)**: Whenever the user requests building/packaging the macOS application (`Finnegan.app`), ALWAYS run `./scripts/build_finnegan.sh --all --install` on Mac (never leave the artifact only in `build/bin/`):
+  1. Build `Finnegan.app` (`darwin/arm64` production) plus external plugins (`curio.plugin`, `agora.plugin`).
+  2. Sign `Finnegan.app` and built `.plugin` binaries with the local keychain identity `"Finnegan Self-Signed"` and verify via `codesign --verify --deep --strict` (keeping CoreLocation / Local Network / Documents TCC permissions stable across updates).
+  3. Install the verified bundle directly into `/Applications/Finnegan.app` (replacing any running instance cleanly and clearing `com.apple.quarantine`).
 
 ## [Dev Agent]
 - Backend is Go (Wails).
@@ -35,4 +39,5 @@
     - When adding a new stage-level workflow or module session, NEVER inline >30 lines of business state-machine functions into `App.svelte` or `app.go`'s `startup()`; always extract to `src/lib/`, `src/modules/<mod>/`, or `app_events.go` first.
 
 ## [Ops Agent]
-- Standard Wails CLI commands for build and run.
+- **Linux / PVE**: Standard Wails CLI commands (`wails build -tags webkit2_41`) for build and run.
+- **macOS Packaging & Install**: Run `./scripts/build_finnegan.sh --all --install` locally on Mac to compile `Finnegan.app` + external plugins (`curio.plugin`, `agora.plugin`), sign with `"Finnegan Self-Signed"`, verify signatures, and install to `/Applications/Finnegan.app`.

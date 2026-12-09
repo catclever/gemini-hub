@@ -1,7 +1,8 @@
 ---
 id: fix_gateway_restart_freeze_and_async_button_state_016
 title: 修复重启 9216 网关主线程卡死问题并增加重启中按钮状态防重
-status: in_review
+status: completed
+completed_at: 2026-12-07T06:11:54.236Z
 priority: high
 tags:
 - gateway

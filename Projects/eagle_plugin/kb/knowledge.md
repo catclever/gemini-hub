@@ -34,3 +34,8 @@
 - PVE Mirror: `/root/Projects/eagle_plugin`（双向同步：Mutagen `eagle-plugin`）
 - Verification Command: `npm test`（运行 `node --test eagle_feed_channel/tests/**/*.test.js`）
 - Test Metrics: **31 测试套件、120 项单元测试 100% PASS**（Mac 本地与 PVE 端均完全对齐）
+- [Eagle 运行时适配与多数据源架构升级 (v1.1)](eagle_v1_1.md): 修复 Eagle 运行时文件夹自动创建、重复建目录、图片导入签名异常，并增加 Bing 4K 每日精选壁纸源与 Wallhaven 全参数过滤配置
+- [Eagle 文件夹状态联动解锁与 .eagleplugin 正式打包规范 (v1.1.0)](eagle_eagleplugin_v1_1_0.md): 记录 Electron 禁用 window.prompt 避坑、基于 eagle.folder.getSelected() 的私密频道联动自动解锁机制，以及 logo.png 冷启动校验与零依赖 .eagleplugin 打包规范
+- [Eagle 插件标准 Dist 产物与 .eagleplugin 打包规范](eagle_dist_eagleplugin.md): 定义 Eagle 插件标准 dist 产物与 .eagleplugin 打包规范：清单规范、白名单打包、零依赖 PKZIP 打包脚本与自动化校验要求
+- [Eagle 灵感电台 v2.0 无文件夹跨站无限瀑布流架构规范](eagle_v2_infinite_gallery.md): 定义灵感电台 v2.0 固定四站点特化频道、跨站混合无限下滑瀑布流、Wallhaven ?apikey= 无预检鉴权与无文件夹直存 Eagle 架构规范
+- [Eagle 云端保险箱 (eagle_cloud_vault v1.0) 架构与实现规范](eagle_cloud_vault_v1_0.md): 定义 Eagle 云端保险箱 (`eagle_cloud_vault` v1.0) 零依赖 WebDAV / Alist(115网盘) 增量备份、防风控熔断、历史快照、防误删孤儿清理、一键还原与 .eagleplugin 打包架构规范

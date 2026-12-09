@@ -2,7 +2,7 @@
 id: upgrade_watchdog_tier_model_mappings_to_gemini_4_hydrogencarbon_with_account_fallback_030
 title: Upgrade watchdog --tier model mappings to Gemini 4 Hydrogen/Carbon with account
   fallback
-status: active
+status: completed
 priority: medium
 tags: []
 session: conversation://fa684b40-bf50-4ed6-b2bd-ca3411782925

@@ -1,7 +1,7 @@
 ---
 id: dynamic_tool_masking_and_swe_bench_workflow_003
 title: 实现前端工具动态过滤与 SWE-bench 三阶段破案状态机
-status: in_review
+status: completed
 priority: high
 tags:
 - architecture

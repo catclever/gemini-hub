@@ -1,7 +1,8 @@
 ---
 id: module_overridden_promotion_and_scattered_deck_stacking_140
 title: 模块可覆写收集机制与散落态母子卡物理层叠堆放
-status: in_review
+status: completed
+completed_at: 2026-12-04T03:11:49.223Z
 priority: high
 tags:
 - promotion

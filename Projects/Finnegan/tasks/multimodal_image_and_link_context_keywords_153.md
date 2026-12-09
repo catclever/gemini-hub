@@ -2,7 +2,8 @@
 id: multimodal_image_and_link_context_keywords_153
 title: Upgrade Keyword Engine with Multimodal Image Recognition and In-Card URL Context
   Perception
-status: in_review
+status: completed
+completed_at: 2026-12-04T03:11:37.822Z
 priority: high
 tags:
 - backend

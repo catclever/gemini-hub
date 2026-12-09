@@ -1,7 +1,8 @@
 ---
 id: media_playback_status_pause_stop_timeout_015
 title: 媒体管理状态细化：区分暂停与停止状态及10分钟超时状态机
-status: in_review
+status: completed
+completed_at: 2026-11-22T02:02:39.168Z
 priority: high
 tags:
 - media

@@ -2,7 +2,7 @@
 id: fix_gemini_api_keysettingsjson_oauth_hijack_subdirectory_trust_and_effort_in_watchdogs_031
 title: Fix GEMINI_API_KEY/settings.json OAuth hijack, subdirectory trust, and --effort
   in watchdogs
-status: active
+status: completed
 priority: medium
 tags: []
 session: conversation://fa684b40-bf50-4ed6-b2bd-ca3411782925

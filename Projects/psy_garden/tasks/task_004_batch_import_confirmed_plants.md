@@ -1,10 +1,11 @@
 ---
 id: task_004_batch_import_confirmed_plants
 title: 'Task 004: 批量入库确认的植物草稿资产'
-status: backlog
+status: completed
 priority: medium
 tags: []
 ---
+
 # Task 004: 批量入库确认的植物草稿资产
 
 - **状态**: completed
@@ -32,3 +33,7 @@ tags: []
 4. **Git 与环境同步**:
    - PVE 端完成全量资产、CSS 与脚本的 Git 提交：`843617a feat: batch import 40 confirmed plant candidates into asset library`；
    - Botanist Studio (端口 18087) 与 Web Preview (端口 18088) 实时刷新可用。
+
+## 验证结论
+1. **质量与功能验证**：已包含在全量入库任务 `#028` 中一并执行，`confirmed_candidates.json` 与 `confirmed_plants.json` 中原 8 款已确认备选植物全部完成真彩图层切片、根部占地测算并归档至 `tools/candidates/processed/`，确认列表已清零。
+2. **交付与环境流向**：PVE 分支 `ai-botanist-integration` 提交 `f3c3576`。

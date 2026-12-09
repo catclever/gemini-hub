@@ -1,7 +1,8 @@
 ---
 id: account_quota_monitor_and_pve_cli_055
 title: 新增多账号 Gemini/Claude 分组额度监控面板与 PVE agy-account quota 命令
-status: in_review
+status: completed
+completed_at: 2026-12-07T02:56:39.831Z
 priority: high
 tags:
 - quota

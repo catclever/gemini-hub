@@ -1,7 +1,7 @@
 ---
 id: hub_session_tool_filtering_and_mode_routing_004
 title: 改造 descartes-produit Session 支持前端工具动态过滤与 SWE-bench 状态机路由
-status: in_review
+status: completed
 priority: high
 tags:
 - descartes-produit

@@ -105,8 +105,8 @@ The `<home>` directory is fully self-managed by Finnegan:
 - **Identity via ID**: Cards are identified strictly by their ULID. If the same ID is found in two different files, the watcher rejects the newer one and logs a conflict. No silent overrides.
 
 ## 4. Module & Configuration Architecture
-- **Dual-Mode Pluggable Architecture (`=y` Built-in & `=m` Standalone `.plugin`)**: Documented in [architecture_modules.md](architecture_modules.md).
-- **Module & Plugin Developer Guide**: Step-by-step developer workflow, contract checklists, and single-file `.plugin` / `plugin.yml` templates documented in [module_development_guide.md](module_development_guide.md).
+- [Finnegan 双模可插拔与微内核封版架构设计 (Host Freeze v1.0)](architecture_modules.md): Finnegan 微内核封版架构（Host Freeze v1.0）：Card.Meta 无损透传、CaptureProvider 动态 :前缀录入、ExternalCardHost 框架无关 UI 沙箱与免重启热重载机制
+- [Finnegan 外部插件与模块开发指南 (Host Freeze v1.0 SDK Guide)](module_development_guide.md): Finnegan Host Freeze v1.0 外部单文件 .plugin 开发指南（含 :前缀 capture_card 协议、Card.Meta 自定义字段、ExternalCardHost UI 协议与 curio.plugin 参考范式）
 - **4-Tier Config**: Global (`.finnegan/config.yml`) > Module Local > Environment > Defaults.
 - **Shared Core LLM (`core/llm/`)**: Core provides unified Gemini SDK & OpenAI-compatible completion utilities (`core/llm.GenerateCompletion`, `core/llm.CleanJSONText`); modules must never cross-import another module's internal packages.
 
@@ -669,3 +669,8 @@ The `<home>` directory is fully self-managed by Finnegan:
   - 成功或失败均有明确 Toast 反馈；
   - 无论成功失败，输入框清空后均在 50ms 内自动重新获取焦点 (focus())，供用户无缝键入后续批注或灵感。
 - [ChatLog Card Inline Markdown & Safe Link Handling](chatlog_inline_markdown.md): Documenting the inline-only Markdown parsing mechanism, participant-aware turn isolation, non-speaker filtering, and LLM malformed bold healing in ChatLog cards.
+- [Reading Note Cards (type: book) & Ex Libris Marginalia Architecture](book_reading_card_architecture.md): Reading Note Card (`type: book` / `:book`) architecture: linked BookTitle/BookAuthor metadata bar (`BookMetaBar.svelte`), Markdown `>` excerpt vs marginalia parsing (`bookScroll.ts`), Ex Libris bookplate 200x190 & same-book 420x420 reader (`BookCardBody.svelte`), and `.book.md` backend persistence.
+- [Agora (众声广场) 外部回声插件与 Host Freeze v1.1 回声底座泛化](agora_plugin.md): Agora v1.1 众声广场插件：全局 config.yml 驱动、通用 URL 引擎 (discourse/web)、独立外部适配器 2-动词协议 (exec/http) 与 Gemini Grounding/429 故障转移架构文档
+- [初始卡片呼吸节律、稳定性锁与后台预酿活水回响架构](ambient_rhythm_and_prebrew.md): 初始卡片呼吸节律（重开+4h阈值）、后台静默预酿活水回响(.finnegan/ambient_stage.json)、首屏配方与少卡/断更前景托底架构规范
+- [Thought Card Image/Screenshot Timestamp Anchoring](thought_image_timestamp.md): 灵感卡（CardTypeThought）按附带截图/图片三层提取时间（EXIF > 文件名 > lastModified）锚定 frontmatter created 时间、多图混合取最新规则、文件名保留录入时间及 OmniBar 轻提示一键切回此刻架构规范
+- [Finnegan Operational Playbook](playbook.md): Finnegan macOS 自签打包安装与 PVE 构建标准运维手册

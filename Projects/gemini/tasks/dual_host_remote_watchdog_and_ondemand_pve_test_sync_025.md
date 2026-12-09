@@ -1,7 +1,7 @@
 ---
 id: dual_host_remote_watchdog_and_ondemand_pve_test_sync_025
 title: Support Direct Mac Remote Agent Dispatch & On-Demand PVE Test Environment Sync
-status: in_review
+status: completed
 priority: high
 tags:
 - remote-agent
