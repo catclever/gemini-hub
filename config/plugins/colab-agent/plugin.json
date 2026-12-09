@@ -1,0 +1,6 @@
+{
+  "name": "colab-agent",
+  "displayName": "Google Colab Sub-Agent (PVE-Resident)",
+  "version": "2.3.0",
+  "description": "Global dedicated sub-agent (colab) backed by a dual-track PVE-resident bridge (PVE Colab CLI passthrough + sleep-immune PVE agy worker with Mutagen/rsync staging, auto-cleanup & colab_pve_clean GC), config-driven concurrent multi-account Google Colab Pro+ profiles (accounts.json + colab-as), and headless rclone Google Drive API v3 integration (colab_drive_setup/sync + colab-gdrive-auth), preserving per-project mcp(colab/*) isolation."
+}

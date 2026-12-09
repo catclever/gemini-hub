@@ -14,6 +14,15 @@
     "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_OFF",
     "artifactReviewMode": "ARTIFACT_REVIEW_MODE_ALWAYS"
   },
-  "updatedAt": "2026-11-09T09:47:49.700Z",
-  "taichiProjectPermissionsEnabled": true
+  "updatedAt": "2026-11-19T08:44:05.647Z",
+  "taichiProjectPermissionsEnabled": true,
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  }
 }

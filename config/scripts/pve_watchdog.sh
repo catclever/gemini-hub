@@ -54,22 +54,22 @@ if [[ -z "$TIER" ]]; then
     fi
 fi
 
-# Resolve Tier Settings (Exact agy 1.5.9 model IDs & fallback chains)
+# Resolve Tier Settings (Exact agy 1.5.9+ model IDs & fallback chains)
 case "$TIER" in
     pro|max)
         DEFAULT_MODEL="gemini-4-carbon-high"
         DEFAULT_EFFORT="high"
-        FALLBACK_MODELS=("gemini-4-argon-high" "gemini-3.1-pro-high" "gemini-3.1-pro" "gemini-3.8-flash-high")
+        FALLBACK_MODELS=("gemini-4-argon-high" "gemini-4-hydrogen-xhigh" "gemini-4-hydrogen-high" "gemini-3.1-pro-high" "gemini-3.1-pro" "gemini-3.8-flash-high")
         ;;
     ops|fast|middle|medium)
         DEFAULT_MODEL="gemini-3.8-flash-medium"
         DEFAULT_EFFORT="medium"
-        FALLBACK_MODELS=("gemini-3.8-flash")
+        FALLBACK_MODELS=("gemini-4-hydrogen-medium" "gemini-4-hydrogen-low" "gemini-4-hydrogen-high" "gemini-3.8-flash")
         ;;
     dev|balanced|standard|*)
         DEFAULT_MODEL="gemini-4-hydrogen-high"
         DEFAULT_EFFORT="high"
-        FALLBACK_MODELS=("gemini-3.8-flash-high" "gemini-3.8-flash")
+        FALLBACK_MODELS=("gemini-4-hydrogen-medium" "gemini-3.8-flash-high" "gemini-3.8-flash")
         ;;
 esac
 
@@ -177,6 +177,7 @@ ssh Antigravity "antiverse-run \
   --name '${SESSION_NAME}' \
   --tier '${TIER}' \
   --warm-hours '${WARM_HOURS}' \
+  --signal-file '/tmp/${TASK_ID}.signal' \
   --cwd '${REMOTE_DIR}' \
   --force \
   -- /tmp/run_${TASK_ID}.sh"
@@ -196,6 +197,12 @@ while true; do
     POLL_COUNT=$((POLL_COUNT + 1))
     
     STATUS=$(ssh -o ConnectTimeout=10 Antigravity "cat /tmp/${TASK_ID}.signal 2>/dev/null" || true)
+
+    if [[ "$STATUS" == *"DONE"* || "$STATUS" == *"FAILED"* ]]; then
+        # Layer A reaper (redundant with the in-runner sentinel): after a 60s grace, exit agy
+        # so the lightweight 2h warm loop takes over. Detached on PVE; skips if a client is attached.
+        ssh -o ConnectTimeout=10 Antigravity "nohup bash -c \"sleep 60; antiverse reap '${SESSION_NAME}'\" >/dev/null 2>&1 &" || true
+    fi
     
     if [[ "$STATUS" == *"DONE"* ]]; then
         echo ""

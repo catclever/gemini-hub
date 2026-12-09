@@ -84,14 +84,21 @@ Every registered project operates under one of three explicit environment topolo
   - The MCP server automatically scaffolds `# {title}` and status-aware sections (`## 变更概述` / `## 任务目标与背景` + checkboxes) for optimal readability when previewed or edited in Qled.
   - To log progress or append findings during execution, call `update_task_content` with `mode: 'append'`.
 - **Session Tracking Lifecycle**: 
-  - When creating a task using `create_task`, you MUST record the **Main User Conversation ID** in the `session` field using the format `conversation://<uuid>` if it enters the `active` status. 这能在 Antigravity 中生成可点击的链接，方便直接跳转回主对话。
+  - **Unstarted `backlog` Tasks (Leave Empty)**: When filing an unstarted or handoff task with `create_task(..., status="backlog")`, you MUST leave `session` empty (`None`/`null`). NEVER bind the brainstorming or handoff creation conversation ID to `session` (record origin context in `description` or tags instead; `kanban-task-manager` also enforces clearing `session` on `backlog` creation).
+  - **Bind on Activation (`backlog -> active`) & Direct Execution**: Record the **Main User Conversation ID** (`conversation://<uuid>`) in `session` ONLY when the task actually enters execution — either via `update_task_status(..., status="active", session="conversation://<uuid>")` when starting a `backlog` card, or directly in `create_task` when created as `active`, `in_review`, or `completed`. 这能在 Antigravity 中生成可点击的链接，方便直接跳转回主对话。
   - **Sub-Agent Restriction**: Sub-agents MUST NOT update tasks directly if it involves session tracking. The Main Agent handles task updates to track its own `session` (if applicable) or passes its Conversation ID to sub-agents to pass into the MCP tool.
   - If the task is `completed`, KEEP the `session` field permanently to record which session delivered the final result.
-- To update progress, simply use the `update_task_status` MCP tool. Do not move files between folders.
+- To update progress, simply use the `update_task_status` MCP tool (passing `session="conversation://<uuid>"` when advancing `backlog -> active`, or `session="null"` to clear a stale session on reset to `backlog`). Do not move files between folders.
 - **Atomic Task Logging (Quick Fixes & Detail Optimizations - Type 1)**: 
   - Quick fixes and detail optimizations (Type 1 tasks) MUST generate a task record to ensure global visibility. Do NOT leave task logging as a disconnected afterthought.
   - **Atomic Batching**: Execute the change and invoke the `create_task` MCP tool (with `status: completed`, a clear `description` summary, and current `session`) within the same tool execution sequence.
-  - **Partially Addressed / Located**: If an issue is located or an optimization is partially implemented but not completed, use the `create_task` tool with `status: backlog` detailing the context/root cause in `description`.
+  - **Partially Addressed / Located**: If an issue is located or an optimization is not yet executed, use `create_task` with `status: backlog` and **leave `session` empty** (`None`), detailing the context/root cause in `description` so the future execution session can bind on activation.
+- **Substantive Verification Standard (双轨验收规范与实测证据)**:
+  - **FORBIDDEN (Empty Placeholders)**: When marking a task as `completed`, you are STRICTLY FORBIDDEN from using meaningless placeholders such as `- [x] 核心逻辑已实现并通过验证` or bare checkboxes.
+  - **Dual-Track Verification Schema (双轨组合结构)**:
+    1. **质量与功能验证 (Quality & Functional Verification - 必选)**: 必须记录具体的自测命令（如单测、编译检查、页面或交互验证）以及实测证据指标（如 `0 errors, 18 passed`、退出码、响应延时）。保持精炼但言之有物（1~3行）。**单测单次执行与复用铁律**：若 `dev` 子代理或远程 `--verify` 门禁已跑通单测并汇报实测指标，主代理直接复用该指标填表，严禁在合并后重复重跑同一单测套件（仅当 `dev` 标记 `[POST_MERGE_TEST_REQUIRED]` 时在合并后跑唯一一次单测）。
+    2. **交付与环境流向 (Delivery & Environment Trace - 涉及发布/同步时附加)**: 凡涉及代码提交、远程推送、打包构建或跨端同步（PVE / Mutagen flush），必须在末尾附带具体的 Git Commit SHA、推送目标分支或产物路径。
+  - **Synergy with `kb/playbook.md`**: 可复用的运维、构建、批处理命令标准模板统一维护在 `kb/playbook.md` 中；看板任务卡片则负责承载该次执行的具体测试指标与交付流向凭证。主代理可在创建卡片后调用 `update_task_content` 回填真实的验收证据。
 - **Definition of Done (DoD Gatekeeper)**: Before outputting the final user-facing response, the Main Agent MUST verify: *Did any tool in this turn modify project files or system configurations? If yes, has the corresponding task card been registered in Kanban via MCP?* Any turn that modifies files without an associated Kanban task is strictly considered non-compliant.
 
 ### External Documentation (`docs/`)

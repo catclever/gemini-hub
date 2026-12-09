@@ -1,0 +1,766 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage:
+  colab-gdrive-auth --list [--local-only]
+  colab-gdrive-auth --status [--local-only]
+  colab-gdrive-auth <profile_or_email | all> [--client-id ID --client-secret SEC] [--no-open-browser] [--local-only]
+  colab-gdrive-auth -h | --help
+
+Examples:
+  colab-gdrive-auth --list
+  colab-gdrive-auth --status
+  colab-gdrive-auth kaelina
+  colab-gdrive-auth catclever --no-open-browser
+  colab-gdrive-auth all --client-id "<id>" --client-secret "<secret>"
+  colab-gdrive-auth kaelina --local-only
+
+Environment overrides:
+  COLAB_ACCOUNTS_CONFIG       Path to accounts.json
+  COLAB_RCLONE_BIN            Explicit path to local `rclone` binary
+  COLAB_SSH_BIN               Explicit path to `ssh` binary
+  COLAB_PVE_HOST              PVE SSH target host (default: Antigravity)
+  COLAB_RCLONE_CONFIG         Target rclone.conf path
+                              (default: /root/.config/rclone/rclone.conf on PVE,
+                                        ~/.config/rclone/rclone.conf with --local-only)
+  COLAB_RCLONE_CLIENT_ID      Default Google OAuth client_id
+  COLAB_RCLONE_CLIENT_SECRET  Default Google OAuth client_secret
+EOF
+}
+
+if [ $# -eq 0 ]; then
+  usage >&2
+  exit 2
+fi
+
+MODE_LIST=0
+MODE_STATUS=0
+LOCAL_ONLY=0
+NO_OPEN_BROWSER=0
+CLIENT_ID_ARG=""
+CLIENT_SECRET_ARG=""
+CLIENT_ID_SET=0
+CLIENT_SECRET_SET=0
+TARGET_ARG=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --list)
+      MODE_LIST=1
+      shift
+      ;;
+    --status)
+      MODE_STATUS=1
+      shift
+      ;;
+    --local-only)
+      LOCAL_ONLY=1
+      shift
+      ;;
+    --no-open-browser)
+      NO_OPEN_BROWSER=1
+      shift
+      ;;
+    --client-id)
+      if [ $# -lt 2 ]; then
+        echo "Error: --client-id requires a value." >&2
+        exit 2
+      fi
+      CLIENT_ID_ARG="$2"
+      CLIENT_ID_SET=1
+      shift 2
+      ;;
+    --client-id=*)
+      CLIENT_ID_ARG="${1#*=}"
+      CLIENT_ID_SET=1
+      shift
+      ;;
+    --client-secret)
+      if [ $# -lt 2 ]; then
+        echo "Error: --client-secret requires a value." >&2
+        exit 2
+      fi
+      CLIENT_SECRET_ARG="$2"
+      CLIENT_SECRET_SET=1
+      shift 2
+      ;;
+    --client-secret=*)
+      CLIENT_SECRET_ARG="${1#*=}"
+      CLIENT_SECRET_SET=1
+      shift
+      ;;
+    --)
+      shift
+      if [ $# -gt 0 ]; then
+        if [ -n "$TARGET_ARG" ]; then
+          echo "Error: unexpected extra positional argument '$1'." >&2
+          exit 2
+        fi
+        TARGET_ARG="$1"
+        shift
+      fi
+      if [ $# -gt 0 ]; then
+        echo "Error: unexpected extra positional arguments: $*" >&2
+        exit 2
+      fi
+      ;;
+    -*)
+      echo "Error: unknown option '$1'." >&2
+      usage >&2
+      exit 2
+      ;;
+    *)
+      if [ -n "$TARGET_ARG" ]; then
+        echo "Error: unexpected extra positional argument '$1' (already have '$TARGET_ARG')." >&2
+        exit 2
+      fi
+      TARGET_ARG="$1"
+      shift
+      ;;
+  esac
+done
+
+if [ "$MODE_LIST" -eq 1 ] || [ "$MODE_STATUS" -eq 1 ]; then
+  if [ -n "$TARGET_ARG" ]; then
+    echo "Error: --list/--status cannot be combined with positional target '$TARGET_ARG'." >&2
+    exit 2
+  fi
+elif [ -z "$TARGET_ARG" ]; then
+  echo "Error: missing <profile_or_email | all> or --list/--status." >&2
+  usage >&2
+  exit 2
+fi
+
+resolve_config_path() {
+  if [ -n "${COLAB_ACCOUNTS_CONFIG:-}" ]; then
+    printf '%s\n' "$COLAB_ACCOUNTS_CONFIG"
+    return 0
+  fi
+
+  local real_script script_dir cand
+  real_script="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$0")"
+  script_dir="$(dirname "$real_script")"
+
+  for cand in \
+    "${script_dir}/../accounts.json" \
+    "/root/.gemini/config/plugins/colab-agent/accounts.json" \
+    "${HOME}/.gemini/config/plugins/colab-agent/accounts.json"; do
+    if [ -f "$cand" ]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+
+  printf '%s\n' "${script_dir}/../accounts.json"
+  return 0
+}
+
+resolve_rclone_bin() {
+  if [ -n "${COLAB_RCLONE_BIN:-}" ]; then
+    if [ -x "$COLAB_RCLONE_BIN" ]; then
+      printf '%s\n' "$COLAB_RCLONE_BIN"
+      return 0
+    fi
+    echo "Error: COLAB_RCLONE_BIN='$COLAB_RCLONE_BIN' is not executable." >&2
+    return 127
+  fi
+
+  local found cand
+  found="$(command -v rclone 2>/dev/null || true)"
+  if [ -n "$found" ] && [ -x "$found" ]; then
+    printf '%s\n' "$found"
+    return 0
+  fi
+
+  for cand in \
+    "/opt/homebrew/bin/rclone" \
+    "/usr/local/bin/rclone" \
+    "/usr/bin/rclone"; do
+    if [ -x "$cand" ]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+
+  echo "Error: Could not locate executable 'rclone' binary." >&2
+  return 127
+}
+
+resolve_ssh_bin() {
+  if [ -n "${COLAB_SSH_BIN:-}" ]; then
+    if [ -x "$COLAB_SSH_BIN" ]; then
+      printf '%s\n' "$COLAB_SSH_BIN"
+      return 0
+    fi
+    echo "Error: COLAB_SSH_BIN='$COLAB_SSH_BIN' is not executable." >&2
+    return 127
+  fi
+
+  local found cand
+  found="$(command -v ssh 2>/dev/null || true)"
+  if [ -n "$found" ] && [ -x "$found" ]; then
+    printf '%s\n' "$found"
+    return 0
+  fi
+
+  for cand in "/usr/bin/ssh" "/usr/local/bin/ssh"; do
+    if [ -x "$cand" ]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+
+  echo "Error: Could not locate executable 'ssh' binary." >&2
+  return 127
+}
+
+PVE_HOST="${COLAB_PVE_HOST:-Antigravity}"
+if [ -z "$PVE_HOST" ]; then
+  PVE_HOST="Antigravity"
+fi
+
+CONFIG_PATH="$(resolve_config_path)"
+if [ ! -f "$CONFIG_PATH" ]; then
+  echo "Error: accounts config not found at '$CONFIG_PATH'." >&2
+  exit 2
+fi
+
+if [ -n "${COLAB_RCLONE_CONFIG:-}" ]; then
+  if [ "$LOCAL_ONLY" -eq 1 ]; then
+    TARGET_RCLONE_CONF="$(python3 -c 'import os,sys; print(os.path.expanduser(sys.argv[1]))' "$COLAB_RCLONE_CONFIG")"
+  else
+    TARGET_RCLONE_CONF="$COLAB_RCLONE_CONFIG"
+  fi
+else
+  if [ "$LOCAL_ONLY" -eq 1 ]; then
+    TARGET_RCLONE_CONF="${HOME}/.config/rclone/rclone.conf"
+  else
+    TARGET_RCLONE_CONF="/root/.config/rclone/rclone.conf"
+  fi
+fi
+
+TMP_SECRET_DIR="$(mktemp -d)"
+chmod 700 "$TMP_SECRET_DIR"
+cleanup_tmp_files() {
+  if [ -n "${TMP_SECRET_DIR:-}" ] && [ -d "$TMP_SECRET_DIR" ]; then
+    rm -rf "$TMP_SECRET_DIR" 2>/dev/null || true
+  fi
+}
+trap cleanup_tmp_files EXIT
+
+make_secret_tmp() {
+  local p
+  p="$(mktemp "${TMP_SECRET_DIR}/sec.XXXXXX")"
+  chmod 600 "$p"
+  printf '%s\n' "$p"
+}
+
+if [ "$LOCAL_ONLY" -eq 0 ]; then
+  SSH_BIN="$(resolve_ssh_bin)"
+fi
+
+run_ssh_cmd() {
+  "$SSH_BIN" -o BatchMode=yes -o ConnectTimeout=10 "$PVE_HOST" "$@"
+}
+
+# ---------------------------------------------------------------------------
+# Mode 1: --list / --status
+# ---------------------------------------------------------------------------
+if [ "$MODE_LIST" -eq 1 ] || [ "$MODE_STATUS" -eq 1 ]; then
+  LOCAL_RCLONE_FOR_STATUS=""
+  if [ "$LOCAL_ONLY" -eq 1 ] && [ "$MODE_STATUS" -eq 1 ]; then
+    LOCAL_RCLONE_FOR_STATUS="$(resolve_rclone_bin)"
+  fi
+
+  ACCOUNTS_B64="$(python3 - "$CONFIG_PATH" <<'PY'
+import base64, json, sys
+cfg_path = sys.argv[1]
+try:
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+except Exception as exc:
+    print(f"Error: failed to read accounts config '{cfg_path}': {exc}", file=sys.stderr)
+    sys.exit(2)
+accounts = data.get("accounts") if isinstance(data, dict) else None
+if not isinstance(accounts, dict) or not accounts:
+    print(f"Error: invalid accounts config '{cfg_path}': missing 'accounts' mapping.", file=sys.stderr)
+    sys.exit(2)
+items = []
+for name, entry in accounts.items():
+    if not isinstance(entry, dict):
+        continue
+    email = str(entry.get("email", "") or "").strip()
+    remote = str(entry.get("rclone_remote", "") or "").strip() or f"gdrive_{name}"
+    items.append({"name": name, "email": email, "remote": remote})
+print(base64.b64encode(json.dumps(items).encode("utf-8")).decode("ascii"))
+PY
+)"
+
+  PROBE_REQ_JSON="$(python3 - "$ACCOUNTS_B64" "$TARGET_RCLONE_CONF" "$MODE_STATUS" "$LOCAL_RCLONE_FOR_STATUS" <<'PY'
+import base64, json, sys
+req = {
+    "accounts": json.loads(base64.b64decode(sys.argv[1]).decode("utf-8")),
+    "rclone_conf_path": sys.argv[2],
+    "check_live": sys.argv[3] == "1",
+    "rclone_bin_hint": sys.argv[4],
+}
+print(base64.b64encode(json.dumps(req).encode("utf-8")).decode("ascii"))
+PY
+)"
+
+  PROBE_PY='import base64, configparser, json, os, shutil, subprocess, sys
+req = json.loads(base64.b64decode(sys.stdin.read().strip()).decode("utf-8"))
+conf_path = os.path.expanduser(req["rclone_conf_path"])
+check_live = bool(req.get("check_live"))
+rclone_bin = (req.get("rclone_bin_hint") or "").strip() or (shutil.which("rclone") or "")
+if not rclone_bin:
+    for cand in ("/usr/local/bin/rclone", "/opt/homebrew/bin/rclone", "/usr/bin/rclone"):
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            rclone_bin = cand
+            break
+cfg = configparser.RawConfigParser(interpolation=None)
+cfg.optionxform = str
+conf_err = ""
+if os.path.isfile(conf_path):
+    try:
+        cfg.read(conf_path, encoding="utf-8")
+    except Exception as exc:
+        conf_err = str(exc)
+def fmt_bytes(n):
+    val = float(n)
+    for unit in ("B", "KB", "MB", "GB", "TB", "PB"):
+        if abs(val) < 1024.0 or unit == "PB":
+            if unit == "B":
+                return f"{int(val)} B"
+            return f"{val:.2f} {unit}" if unit in ("TB", "PB") else f"{val:.1f} {unit}"
+        val /= 1024.0
+    return f"{val:.2f} PB"
+out = []
+for acct in req.get("accounts", []):
+    rem = acct["remote"]
+    configured = False
+    if not conf_err and cfg.has_section(rem):
+        configured = any(bool((cfg.get(rem, k, fallback="") or "").strip()) for k in ("token", "service_account_file", "service_account_credentials"))
+    has_cid = bool(not conf_err and cfg.has_section(rem) and (cfg.get(rem, "client_id", fallback="") or "").strip())
+    auth_state = "yes" if configured else "no"
+    quota_str = ""
+    if check_live:
+        if conf_err:
+            auth_state = "err"
+            quota_str = conf_err[:80]
+        elif not configured:
+            auth_state = "missing"
+            quota_str = "-"
+        elif not rclone_bin:
+            auth_state = "no_bin"
+            quota_str = "rclone binary not found"
+        else:
+            try:
+                ap = subprocess.run([rclone_bin, "--config", conf_path, "about", f"{rem}:", "--json", "--contimeout", "5s", "--timeout", "15s", "--retries", "1"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+                if ap.returncode == 0:
+                    ad = json.loads((ap.stdout or "{}").strip() or "{}")
+                    parts = []
+                    tot_v = ad.get("total")
+                    used_v = ad.get("used")
+                    if tot_v is not None:
+                        parts.append(f"{fmt_bytes(tot_v)} total")
+                    if used_v is not None:
+                        parts.append(f"{fmt_bytes(used_v)} used")
+                    quota_str = ", ".join(parts) if parts else "quota ok"
+                    auth_state = "ok"
+                else:
+                    lp = subprocess.run([rclone_bin, "--config", conf_path, "lsd", f"{rem}:", "--max-depth", "1", "--contimeout", "5s", "--timeout", "15s", "--retries", "1"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+                    if lp.returncode == 0:
+                        auth_state = "ok"
+                        quota_str = "verified via lsd"
+                    else:
+                        auth_state = "err"
+                        err_msg = (lp.stderr or ap.stderr or lp.stdout or ap.stdout or "auth failed").strip().splitlines()
+                        quota_str = (err_msg[0] if err_msg else "auth failed")[:80]
+            except Exception as exc:
+                auth_state = "err"
+                quota_str = str(exc)[:80]
+    out.append({
+        "name": acct["name"],
+        "email": acct["email"],
+        "remote": rem,
+        "conf_present": "yes" if configured else "no",
+        "custom_cid": "yes" if has_cid else "no",
+        "auth": auth_state,
+        "quota": quota_str,
+    })
+print(json.dumps({"conf_path": conf_path, "conf_exists": os.path.isfile(conf_path), "rclone_installed": bool(rclone_bin), "rows": out}))'
+
+  if [ "$LOCAL_ONLY" -eq 1 ]; then
+    PROBE_OUT="$(printf '%s' "$PROBE_REQ_JSON" | python3 -c "$PROBE_PY")"
+  else
+    PROBE_OUT="$(printf '%s' "$PROBE_REQ_JSON" | run_ssh_cmd "python3 -c $(python3 -c 'import shlex,sys; print(shlex.quote(sys.argv[1]))' "$PROBE_PY")")"
+  fi
+
+  python3 - "$PROBE_OUT" "$MODE_STATUS" "$LOCAL_ONLY" "$PVE_HOST" <<'PY'
+import json, sys
+data = json.loads(sys.argv[1])
+show_status = sys.argv[2] == "1"
+local_only = sys.argv[3] == "1"
+pve_host = sys.argv[4]
+target_label = "local" if local_only else f"pve:{pve_host}"
+print(f"target: {target_label}")
+print(f"rclone_config: {data['conf_path']} (exists={str(data['conf_exists']).lower()})")
+rows_data = data.get("rows", [])
+if show_status:
+    headers = ("NAME", "EMAIL", "REMOTE", "CONF_PRESENT", "AUTH", "QUOTA")
+    rows = [(r["name"], r["email"], r["remote"], r["conf_present"], r["auth"], r["quota"]) for r in rows_data]
+else:
+    headers = ("NAME", "EMAIL", "REMOTE", "CONF_PRESENT")
+    rows = [(r["name"], r["email"], r["remote"], r["conf_present"]) for r in rows_data]
+widths = [len(h) for h in headers]
+for r in rows:
+    for i, val in enumerate(r):
+        widths[i] = max(widths[i], len(val))
+fmt = "  ".join(f"{{:<{w}}}" for w in widths)
+print(fmt.format(*headers))
+for r in rows:
+    print(fmt.format(*r))
+PY
+  exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# Mode 2: Authorize one profile (by name or email) or `all`
+# ---------------------------------------------------------------------------
+RCLONE_BIN="$(resolve_rclone_bin)"
+
+if [ "$CLIENT_ID_SET" -eq 0 ] && [ -n "${COLAB_RCLONE_CLIENT_ID:-}" ]; then
+  CLIENT_ID_ARG="$COLAB_RCLONE_CLIENT_ID"
+  CLIENT_ID_SET=1
+fi
+if [ "$CLIENT_SECRET_SET" -eq 0 ] && [ -n "${COLAB_RCLONE_CLIENT_SECRET:-}" ]; then
+  CLIENT_SECRET_ARG="$COLAB_RCLONE_CLIENT_SECRET"
+  CLIENT_SECRET_SET=1
+fi
+
+if { [ -n "$CLIENT_ID_ARG" ] && [ -z "$CLIENT_SECRET_ARG" ]; } || { [ -z "$CLIENT_ID_ARG" ] && [ -n "$CLIENT_SECRET_ARG" ]; }; then
+  echo "Error: --client-id and --client-secret must both be provided together." >&2
+  exit 2
+fi
+
+TARGETS_JSON="$(python3 - "$CONFIG_PATH" "$TARGET_ARG" <<'PY'
+import json, sys
+cfg_path, selector = sys.argv[1:3]
+try:
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+except Exception as exc:
+    print(f"Error: failed to read accounts config '{cfg_path}': {exc}", file=sys.stderr)
+    sys.exit(2)
+accounts = data.get("accounts") if isinstance(data, dict) else None
+if not isinstance(accounts, dict) or not accounts:
+    print(f"Error: invalid accounts config '{cfg_path}': no 'accounts' defined.", file=sys.stderr)
+    sys.exit(2)
+valid_desc = ", ".join(
+    f"{k} ({v.get('email', '')})" if isinstance(v, dict) and v.get("email") else k
+    for k, v in accounts.items()
+)
+sel_lower = selector.strip().lower()
+selected = []
+if sel_lower == "all":
+    for name, entry in accounts.items():
+        if isinstance(entry, dict):
+            selected.append({
+                "name": name,
+                "email": str(entry.get("email", "") or "").strip(),
+                "remote": str(entry.get("rclone_remote", "") or "").strip() or f"gdrive_{name}",
+            })
+else:
+    for name, entry in accounts.items():
+        if not isinstance(entry, dict):
+            continue
+        email = str(entry.get("email", "") or "").strip()
+        if name.strip().lower() == sel_lower or (email and email.lower() == sel_lower):
+            selected.append({
+                "name": name,
+                "email": email,
+                "remote": str(entry.get("rclone_remote", "") or "").strip() or f"gdrive_{name}",
+            })
+            break
+if not selected:
+    print(f"Error: unknown Colab profile '{selector}'. Valid profiles: {valid_desc}", file=sys.stderr)
+    sys.exit(2)
+print(json.dumps(selected))
+PY
+)"
+
+TARGET_COUNT="$(python3 -c 'import json,sys; print(len(json.loads(sys.argv[1])))' "$TARGETS_JSON")"
+
+LOOKUP_CID_PY='import base64, configparser, json, os, sys
+req = json.loads(base64.b64decode(sys.stdin.read().strip()).decode("utf-8"))
+conf_path = os.path.expanduser(req["rclone_conf_path"])
+rem = req["remote"]
+cid, csec = "", ""
+if os.path.isfile(conf_path):
+    cfg = configparser.RawConfigParser(interpolation=None)
+    cfg.optionxform = str
+    try:
+        cfg.read(conf_path, encoding="utf-8")
+        candidates = [rem] + [s for s in cfg.sections() if s != rem and (cfg.get(s, "type", fallback="") or "").strip().lower() == "drive"]
+        for sec in candidates:
+            if cfg.has_section(sec):
+                c_id = (cfg.get(sec, "client_id", fallback="") or "").strip()
+                c_sec = (cfg.get(sec, "client_secret", fallback="") or "").strip()
+                if c_id and c_sec:
+                    cid, csec = c_id, c_sec
+                    break
+    except Exception:
+        pass
+print(json.dumps({"client_id": cid, "client_secret": csec}))'
+
+WRITE_CONF_PY='import base64, configparser, json, os, sys
+d = json.loads(base64.b64decode(sys.stdin.read().strip()).decode("utf-8"))
+conf_path = os.path.expanduser(d["rclone_conf_path"])
+parent = os.path.dirname(os.path.abspath(conf_path))
+os.makedirs(parent, mode=0o700, exist_ok=True)
+os.chmod(parent, 0o700)
+cfg = configparser.RawConfigParser(interpolation=None)
+cfg.optionxform = str
+if os.path.isfile(conf_path):
+    cfg.read(conf_path, encoding="utf-8")
+rem = d["remote"]
+if not cfg.has_section(rem):
+    cfg.add_section(rem)
+cfg.set(rem, "type", "drive")
+cfg.set(rem, "scope", "drive")
+cid = (d.get("client_id") or "").strip()
+csec = (d.get("client_secret") or "").strip()
+if cid and csec:
+    cfg.set(rem, "client_id", cid)
+    cfg.set(rem, "client_secret", csec)
+cfg.set(rem, "token", d["token_json"])
+tmp_path = conf_path + ".tmp." + str(os.getpid())
+fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    cfg.write(f)
+os.chmod(tmp_path, 0o600)
+os.replace(tmp_path, conf_path)
+os.chmod(conf_path, 0o600)
+print(json.dumps({"status": "ok", "remote": rem, "conf_path": conf_path}))'
+
+VERIFY_REMOTE_PY='import base64, json, os, shutil, subprocess, sys
+req = json.loads(base64.b64decode(sys.stdin.read().strip()).decode("utf-8"))
+conf_path = os.path.expanduser(req["rclone_conf_path"])
+rem = req["remote"]
+rclone_bin = (req.get("rclone_bin_hint") or "").strip() or (shutil.which("rclone") or "")
+if not rclone_bin:
+    for cand in ("/usr/local/bin/rclone", "/opt/homebrew/bin/rclone", "/usr/bin/rclone"):
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            rclone_bin = cand
+            break
+if not rclone_bin:
+    print(json.dumps({"ok": False, "error": "rclone binary not found for verification"}))
+    sys.exit(1)
+def fmt_bytes(n):
+    val = float(n)
+    for unit in ("B", "KB", "MB", "GB", "TB", "PB"):
+        if abs(val) < 1024.0 or unit == "PB":
+            if unit == "B":
+                return f"{int(val)} B"
+            return f"{val:.2f} {unit}" if unit in ("TB", "PB") else f"{val:.1f} {unit}"
+        val /= 1024.0
+    return f"{val:.2f} PB"
+ap = subprocess.run([rclone_bin, "--config", conf_path, "about", f"{rem}:", "--json", "--contimeout", "10s", "--timeout", "20s", "--retries", "1"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=25)
+quota_summary = ""
+about_raw = {}
+if ap.returncode == 0:
+    try:
+        about_raw = json.loads((ap.stdout or "{}").strip() or "{}")
+        parts = []
+        tot_v = about_raw.get("total")
+        used_v = about_raw.get("used")
+        if tot_v is not None:
+            parts.append(f"{fmt_bytes(tot_v)} total")
+        if used_v is not None:
+            parts.append(f"{fmt_bytes(used_v)} used")
+        quota_summary = ", ".join(parts) if parts else "quota ok"
+    except Exception:
+        quota_summary = "about ok"
+else:
+    quota_summary = f"about unavailable (rc={ap.returncode})"
+lp = subprocess.run([rclone_bin, "--config", conf_path, "lsd", f"{rem}:", "--max-depth", "1", "--contimeout", "10s", "--timeout", "20s", "--retries", "1"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=25)
+if lp.returncode != 0:
+    print(json.dumps({
+        "ok": False,
+        "quota_summary": quota_summary,
+        "error": (lp.stderr or lp.stdout or f"rclone lsd exited {lp.returncode}").strip(),
+    }))
+    sys.exit(lp.returncode or 1)
+dirs = [ln.strip() for ln in (lp.stdout or "").splitlines() if ln.strip()]
+print(json.dumps({
+    "ok": True,
+    "quota_summary": quota_summary,
+    "top_level_count": len(dirs),
+}))'
+
+IDX=0
+while [ "$IDX" -lt "$TARGET_COUNT" ]; do
+  ACCT_META="$(python3 -c 'import json,sys; t=json.loads(sys.argv[1])[int(sys.argv[2])]; print(t["name"]); print(t["email"]); print(t["remote"])' "$TARGETS_JSON" "$IDX")"
+  ACCT_NAME="$(printf '%s\n' "$ACCT_META" | sed -n '1p')"
+  ACCT_EMAIL="$(printf '%s\n' "$ACCT_META" | sed -n '2p')"
+  ACCT_REMOTE="$(printf '%s\n' "$ACCT_META" | sed -n '3p')"
+
+  TMP_CRED="$(make_secret_tmp)"
+  if [ -n "$CLIENT_ID_ARG" ] && [ -n "$CLIENT_SECRET_ARG" ]; then
+    python3 - "$CLIENT_ID_ARG" "$CLIENT_SECRET_ARG" "$TMP_CRED" <<'PY'
+import json, sys
+with open(sys.argv[3], "w", encoding="utf-8") as f:
+    json.dump({"client_id": sys.argv[1], "client_secret": sys.argv[2]}, f)
+PY
+  else
+    LOOKUP_REQ_B64="$(python3 -c 'import base64,json,sys; print(base64.b64encode(json.dumps({"rclone_conf_path": sys.argv[1], "remote": sys.argv[2]}).encode("utf-8")).decode("ascii"))' "$TARGET_RCLONE_CONF" "$ACCT_REMOTE")"
+    if [ "$LOCAL_ONLY" -eq 1 ]; then
+      printf '%s' "$LOOKUP_REQ_B64" | python3 -c "$LOOKUP_CID_PY" > "$TMP_CRED"
+    else
+      printf '%s' "$LOOKUP_REQ_B64" | run_ssh_cmd "python3 -c $(python3 -c 'import shlex,sys; print(shlex.quote(sys.argv[1]))' "$LOOKUP_CID_PY")" > "$TMP_CRED"
+    fi
+  fi
+
+  CID_DESC="$(python3 - "$TMP_CRED" <<'PY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], "r", encoding="utf-8"))
+except Exception:
+    d = {}
+cid = (d.get("client_id") or "").strip()
+csec = (d.get("client_secret") or "").strip()
+if cid and csec:
+    prefix = cid[:16] + "..." if len(cid) > 16 else cid
+    print(f"custom GCP client_id ({prefix})")
+else:
+    print("rclone built-in Drive OAuth client")
+PY
+)"
+
+  TARGET_LABEL="PVE ${PVE_HOST}:${TARGET_RCLONE_CONF}"
+  if [ "$LOCAL_ONLY" -eq 1 ]; then
+    TARGET_LABEL="local ${TARGET_RCLONE_CONF}"
+  fi
+
+  cat <<EOF
+================================================================
+Google Drive rclone OAuth Authorization
+  Profile : ${ACCT_NAME}
+  Email   : ${ACCT_EMAIL:-"(unspecified)"}
+  Remote  : ${ACCT_REMOTE}:
+  Target  : ${TARGET_LABEL}
+  OAuth   : ${CID_DESC}
+----------------------------------------------------------------
+IMPORTANT: Sign into EXACTLY ${ACCT_EMAIL:-$ACCT_NAME} in the browser!
+If another Google account is signed in, re-run with --no-open-browser
+and open the printed URL inside an Incognito/Private window.
+================================================================
+EOF
+
+  TMP_AUTH_OUT="$(make_secret_tmp)"
+  TMP_ARGS_JSON="$(make_secret_tmp)"
+  python3 - "$TMP_CRED" "$NO_OPEN_BROWSER" "$TMP_ARGS_JSON" <<'PY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], "r", encoding="utf-8"))
+except Exception:
+    d = {}
+args = ["authorize", "drive"]
+cid = (d.get("client_id") or "").strip()
+csec = (d.get("client_secret") or "").strip()
+if cid and csec:
+    args.extend([cid, csec])
+if sys.argv[2] == "1":
+    args.append("--auth-no-open-browser")
+with open(sys.argv[3], "w", encoding="utf-8") as f:
+    json.dump(args, f)
+PY
+
+  # Invoke rclone authorize drive via python wrapper so client_secret stays out of shell argv tracing
+  set +e
+  python3 - "$RCLONE_BIN" "$TMP_ARGS_JSON" "$TMP_AUTH_OUT" <<'PY'
+import json, subprocess, sys
+rclone_bin, args_path, out_path = sys.argv[1:4]
+args = json.load(open(args_path, "r", encoding="utf-8"))
+with open(out_path, "w", encoding="utf-8") as out_f:
+    proc = subprocess.run([rclone_bin, *args], stdout=out_f)
+sys.exit(proc.returncode)
+PY
+  AUTH_RC=$?
+  set -e
+
+  if [ "$AUTH_RC" -ne 0 ]; then
+    echo "Error: rclone authorize failed for '${ACCT_NAME}' (rc=${AUTH_RC})." >&2
+    exit "$AUTH_RC"
+  fi
+
+  TMP_PAYLOAD_B64="$(make_secret_tmp)"
+  python3 - "$TMP_AUTH_OUT" "$TMP_CRED" "$ACCT_REMOTE" "$TARGET_RCLONE_CONF" "$TMP_PAYLOAD_B64" <<'PY'
+import base64, json, re, sys
+auth_path, cred_path, remote, conf_path, out_b64_path = sys.argv[1:6]
+raw = open(auth_path, "r", encoding="utf-8", errors="replace").read()
+try:
+    cred = json.load(open(cred_path, "r", encoding="utf-8"))
+except Exception:
+    cred = {}
+
+dec = json.JSONDecoder()
+found_tok = None
+for m in re.finditer(r"\{", raw):
+    try:
+        obj, _ = dec.raw_decode(raw[m.start():])
+    except json.JSONDecodeError:
+        continue
+    if isinstance(obj, dict) and ("access_token" in obj or "refresh_token" in obj):
+        found_tok = obj
+
+if found_tok is None:
+    print("Error: failed to extract OAuth JSON token from rclone authorize output.", file=sys.stderr)
+    sys.exit(1)
+
+payload = {
+    "remote": remote,
+    "client_id": (cred.get("client_id") or "").strip(),
+    "client_secret": (cred.get("client_secret") or "").strip(),
+    "token_json": json.dumps(found_tok, separators=(",", ":")),
+    "rclone_conf_path": conf_path,
+}
+b64 = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
+with open(out_b64_path, "w", encoding="utf-8") as f:
+    f.write(b64)
+PY
+
+  if [ "$LOCAL_ONLY" -eq 1 ]; then
+    python3 -c "$WRITE_CONF_PY" < "$TMP_PAYLOAD_B64" >/dev/null
+  else
+    run_ssh_cmd "python3 -c $(python3 -c 'import shlex,sys; print(shlex.quote(sys.argv[1]))' "$WRITE_CONF_PY")" < "$TMP_PAYLOAD_B64" >/dev/null
+  fi
+
+  LOCAL_VERIFY_HINT=""
+  if [ "$LOCAL_ONLY" -eq 1 ]; then
+    LOCAL_VERIFY_HINT="$RCLONE_BIN"
+  fi
+  VERIFY_REQ_B64="$(python3 -c 'import base64,json,sys; print(base64.b64encode(json.dumps({"rclone_conf_path": sys.argv[1], "remote": sys.argv[2], "rclone_bin_hint": sys.argv[3]}).encode("utf-8")).decode("ascii"))' "$TARGET_RCLONE_CONF" "$ACCT_REMOTE" "$LOCAL_VERIFY_HINT")"
+
+  if [ "$LOCAL_ONLY" -eq 1 ]; then
+    VERIFY_OUT="$(printf '%s' "$VERIFY_REQ_B64" | python3 -c "$VERIFY_REMOTE_PY")"
+  else
+    VERIFY_OUT="$(printf '%s' "$VERIFY_REQ_B64" | run_ssh_cmd "python3 -c $(python3 -c 'import shlex,sys; print(shlex.quote(sys.argv[1]))' "$VERIFY_REMOTE_PY")")"
+  fi
+
+  python3 - "$ACCT_NAME" "$ACCT_REMOTE" "$VERIFY_OUT" <<'PY'
+import json, sys
+name, rem, raw = sys.argv[1:4]
+info = json.loads(raw)
+print(f"[OK] Saved [{rem}] for '{name}'. Quota: {info.get('quota_summary', '')}; top-level dirs: {info.get('top_level_count', 0)}")
+PY
+
+  IDX=$((IDX + 1))
+done

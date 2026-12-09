@@ -14,8 +14,22 @@
     "fileAccessPolicy": "AGENT_SETTING_POLICY_ASK",
     "internetPolicy": "AGENT_SETTING_POLICY_ASK",
     "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_OFF",
-    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_ALWAYS"
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_ALWAYS",
+    "sandboxMode": true,
+    "permissionPreset": "AGENT_PERMISSION_PRESET_AUTO"
   },
-  "updatedAt": "2026-11-09T09:47:49.703Z",
-  "taichiProjectPermissionsEnabled": true
+  "updatedAt": "2026-11-19T08:44:05.647Z",
+  "taichiProjectPermissionsEnabled": true,
+  "taichiRejectedMergeDirs": [],
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/xiaoan-tamagotchi/kb/playbook.md)"
+      ],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  }
 }

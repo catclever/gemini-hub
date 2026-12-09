@@ -1,23 +1,35 @@
 {
-  "id": "fca3cfc5-31ee-4ba2-b3fe-7a742ad92800",
-  "name": "eagle_plugin",
-  "projectResources": {
-    "resources": [
+  "id":  "fca3cfc5-31ee-4ba2-b3fe-7a742ad92800",
+  "name":  "eagle_plugin",
+  "projectResources":  {
+    "resources":  [
       {
-        "folderUri": "file:///Users/kael/Projects/eagle_plugin"
+        "gitFolder":  {
+          "folderUri":  "file:///Users/kael/Projects/eagle_plugin"
+        }
       }
     ]
   },
-  "permissionGrants": {
-    "permissionGrants": {
-      "allow": [
-        "write_file(/Users/kael/Library/XDG_Exile/gemini/Projects/eagle_plugin/git_status.md)"
+  "permissionGrants":  {
+    "permissionGrants":  {
+      "allow":  [
+        "write_file(/Users/kael/Library/XDG_Exile/gemini/Projects/eagle_plugin/)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/eagle_plugin/IRON_RULES.md)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/eagle_plugin/git_status.md)"
+      ],
+      "deny":  [
+        "mcp(colab/*)"
       ]
     },
-    "v2Migrated": true
+    "v2Migrated":  true
   },
-  "settings": {},
-  "isWorkspaceOnly": false,
-  "taichiProjectPermissionsEnabled": true,
-  "updatedAt": "2026-11-09T09:47:49.708Z"
+  "settings":  {
+    "fileAccessPolicy":  "AGENT_SETTING_POLICY_ASK",
+    "internetPolicy":  "AGENT_SETTING_POLICY_ASK",
+    "sandboxMode":  true,
+    "autoExecutionPolicy":  "CASCADE_COMMANDS_AUTO_EXECUTION_AUTO",
+    "permissionPreset":  "AGENT_PERMISSION_PRESET_AUTO"
+  },
+  "updatedAt":  "2026-11-19T08:44:05.647Z",
+  "isWorkspaceOnly":  false
 }

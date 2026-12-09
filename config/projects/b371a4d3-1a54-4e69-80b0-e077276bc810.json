@@ -1,15 +1,21 @@
 {
-  "id":  "b371a4d3-1a54-4e69-80b0-e077276bc810",
-  "name":  "factory",
-  "projectResources":  {
-    "resources":  [
+  "id": "b371a4d3-1a54-4e69-80b0-e077276bc810",
+  "name": "factory",
+  "projectResources": {
+    "resources": [
       {
-        "folderUri":  "file:///Users/kael/workbench/factory"
+        "folderUri": "file:///Users/kael/workbench/factory"
       }
     ]
   },
-  "permissionGrants":  {
-    "v2Migrated":  true
+  "permissionGrants": {
+    "v2Migrated": true,
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    }
   },
-  "updatedAt":  "2026-04-28T14:54:31.678746Z"
+  "updatedAt": "2026-11-19T08:44:05.647Z"
 }

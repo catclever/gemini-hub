@@ -1,0 +1,23 @@
+{
+  "id": "86ea2c14-3355-4697-8216-9f28d59a2042",
+  "name": "zoetrope",
+  "projectResources": {
+    "resources": [
+      {
+        "folderUri": "file:///Users/kael/Projects/zoetrope"
+      }
+    ]
+  },
+  "permissionGrants": {
+    "v2Migrated": true,
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    }
+  },
+  "settings": {},
+  "isWorkspaceOnly": false,
+  "updatedAt": "2026-12-08T09:13:45.216Z"
+}

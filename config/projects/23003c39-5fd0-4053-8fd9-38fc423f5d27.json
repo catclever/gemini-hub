@@ -17,10 +17,13 @@
         "read_file(/Users/kael/Library/XDG_Exile/gemini/config/plugins/chrome-devtools-plugin/skills/chrome-devtools/SKILL.md)",
         "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/agent_k/)",
         "write_file(/Users/kael/Library/XDG_Exile/gemini/Projects/agent_k/git_status.md)"
+      ],
+      "deny": [
+        "mcp(colab/*)"
       ]
     },
     "v2Migrated": true
   },
-  "updatedAt": "2026-11-09T09:47:49.700Z",
+  "updatedAt": "2026-11-19T08:44:05.647Z",
   "taichiProjectPermissionsEnabled": true
 }

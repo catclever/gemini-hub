@@ -17,6 +17,7 @@ Commands:
   a, attach [TARGET]   Attach to an active session (supports fuzzy/partial match)
   k, kill [TARGET]     Kill a specific session (supports fuzzy/partial match)
   clean                Delete all dead / resurrectable sessions from disk
+  reap [TARGET]        Exit a finished agy so its 2h warm period starts (skips if attached; --force)
   run [OPTIONS]        Launch a new task via antiverse-run
   help, -h, --help     Show this help message
 
@@ -118,6 +119,39 @@ case "$cmd" in
     echo "[Antiverse] Cleaning up dead/resurrectable sessions..."
     zellij delete-all-sessions 2>/dev/null || true
     echo "[Antiverse] Clean complete."
+    ;;
+  reap)
+    # Gracefully exit agy in a finished task session so its 2h warm period can start.
+    # Usage: antiverse reap <TARGET> [--force]   (TARGET: exact session name or unique substring)
+    shift || true
+    target="${1:-}"
+    force_flag=""
+    [[ "${2:-}" == "--force" ]] && force_flag="--force"
+    if [[ -z "$target" ]]; then
+      echo "Usage: antiverse reap <TARGET> [--force]" >&2
+      exit 1
+    fi
+    get_sessions
+    matches=()
+    for s in "${SESSIONS[@]}"; do
+      if [[ "$s" == "$target" ]]; then matches=("$s"); break; fi
+      [[ "$s" == *"$target"* ]] && matches+=("$s")
+    done
+    if [[ ${#matches[@]} -ne 1 ]]; then
+      echo "[Antiverse] reap: expected exactly 1 session matching '$target', found ${#matches[@]}." >&2
+      exit 1
+    fi
+    sess="${matches[0]}"
+    safe=$(echo "$sess" | sed -e 's/[^a-zA-Z0-9_-]/_/g')
+    pid_file="/tmp/antiverse_${safe}.pid"
+    if [[ ! -f "$pid_file" ]]; then
+      echo "[Antiverse] reap: no pid file for '$sess' (launched by an older antiverse-run?)." >&2
+      exit 1
+    fi
+    runner_pid=$(cat "$pid_file")
+    echo "[Antiverse] Reaping agy in '$sess' (runner PID $runner_pid)..."
+    exec /usr/local/bin/antiverse-sentinel reap --runner-pid "$runner_pid" --session "$sess" \
+      --marker "/tmp/antiverse_${safe}.reaped" $force_flag
     ;;
   run)
     shift || true

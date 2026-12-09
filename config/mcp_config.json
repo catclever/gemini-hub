@@ -19,13 +19,6 @@
       "env": {
         "PROJECTS_ROOT": "/Users/kael/.gemini/Projects"
       }
-    },
-    "test-notify": {
-      "command": "uv",
-      "args": [
-        "run",
-        "/Users/kael/.gemini/config/scripts/test_mcp_notify.py"
-      ]
     }
   }
 }

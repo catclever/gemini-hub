@@ -1,16 +1,23 @@
 {
-  "id":  "b7afd12f-dae4-44e6-9039-8f195d53df40",
-  "name":  "Qled",
-  "projectResources":  {
-    "resources":  [
+  "id": "b7afd12f-dae4-44e6-9039-8f195d53df40",
+  "name": "Qled",
+  "projectResources": {
+    "resources": [
       {
-        "folderUri":  "file:///Users/kael/Projects/Qled"
+        "folderUri": "file:///Users/kael/Projects/Qled"
       }
     ]
   },
-  "permissionGrants":  {
-    "v2Migrated":  true
+  "permissionGrants": {
+    "v2Migrated": true,
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    }
   },
-  "settings":  {},
-  "isWorkspaceOnly":  false
+  "settings": {},
+  "isWorkspaceOnly": false,
+  "updatedAt": "2026-11-19T08:44:05.647Z"
 }

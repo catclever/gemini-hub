@@ -78,7 +78,7 @@ Same task failing 3 times → stop retrying, mark `failed_needs_human` and escal
 ## Acceptance Flow (Main Agent; run git on PVE inside `<project_dir>`)
 1. Read the log: `ssh Antigravity 'tail -n 100 /tmp/descartes_<Task_ID>.log'`.
 2. Review: `ssh Antigravity 'cd <project_dir> && git diff <base>...descartes/<Task_ID>'` (check scope creep and absence of secrets).
-3. Run project tests (on PVE or after sync on Mac).
+3. Verify test gate (do NOT redundantly re-run): Reuse the `--verify` test result from `/tmp/descartes_<Task_ID>.log` directly—only run project tests here if `--verify` was omitted or manual post-watchdog edits were made.
 4. Merge: `git merge --squash descartes/<Task_ID> && git commit -m "feat: <Task_ID>"` (or note the `--auto-merge` outcome `DONE: MERGED`).
 5. Cleanup: `git worktree prune && git branch -D descartes/<Task_ID>` (skip branch deletion if rejected but needed for reference).
 6. **Update Kanban via MCP** (`update_task_status`). Only the Main Agent does this; the executing agent never touches task files.

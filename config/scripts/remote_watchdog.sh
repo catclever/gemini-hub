@@ -433,6 +433,7 @@ if [[ "$IS_PVE_HOST" == "true" ]]; then
         --tier "${TIER}" \
         --cwd "${TARGET_GIT_DIR:-/root}" \
         --log "${AGENT_LOG}" \
+        --signal-file "${SIGNAL_FILE}" \
         --force \
         -- "${RUNNER_SCRIPT}" 2>&1 | tee -a "$LOG_FILE"; then
         echo "FAILED: antiverse-run failed to launch session '${SESSION_NAME}'" | tee -a "$LOG_FILE"
@@ -508,6 +509,15 @@ fi
 # ------------------------------------------------------------------------------
 ELAPSED=0
 LAST_LOG_LINES=0
+
+# Layer A reaper (redundant with antiverse-run's in-runner sentinel): once the task is
+# terminal, exit agy after a 60s grace so the session's 2h warm loop can start.
+reap_session_async() {
+    if [[ "$IS_PVE_HOST" == "true" ]] && command -v antiverse >/dev/null 2>&1; then
+        nohup bash -c "sleep 60; antiverse reap '${SESSION_NAME}'" >/dev/null 2>&1 &
+    fi
+}
+trap 'cleanup_local_proc; reap_session_async' EXIT
 
 echo "[Stage 3] Monitoring Remote Agent session (Poll interval: ${POLL_INTERVAL}s, Timeout: ${TIMEOUT}s)..." | tee -a "$LOG_FILE"
 

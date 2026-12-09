@@ -3,6 +3,16 @@
     "__disabled_xiaoan-tamagotchi": {
       "enabled": true
     },
+    "chemistry": {
+      "installProvenance": {
+        "installedAt": "2026-12-01T02:46:00.503679Z"
+      },
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/chemistry",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.0.3"
+      }
+    },
     "chrome-devtools-plugin": {
       "enabled": true,
       "installedFrom": {
@@ -11,14 +21,34 @@
         "version": "1.10.1"
       }
     },
+    "colab-agent": {
+      "enabled": true
+    },
     "dev-team": {
       "enabled": true
+    },
+    "gdrive": {
+      "installProvenance": {
+        "installedAt": "2026-12-03T07:10:53.733135Z"
+      },
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/gdrive",
+        "marketplace": "antigravity-plugins-official",
+        "version": "0.0.12"
+      }
     },
     "gemini-api": {
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gemini-api",
         "marketplace": "antigravity-plugins-official",
-        "version": "2.4.0"
+        "version": "2.9.0"
+      }
+    },
+    "genomics": {
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/genomics",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.0.2"
       }
     },
     "google-antigravity-sdk": {
@@ -34,18 +64,40 @@
     },
     "modern-web-guidance-plugin": {
       "enabled": true,
+      "installProvenance": {
+        "installedAt": "2026-12-01T02:45:59.367002Z"
+      },
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/modern-web-guidance-plugin",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.0.197"
+        "version": "1.0.4"
       }
     },
-    "science": {
-      "enabled": true,
+    "science-overview": {
       "installedFrom": {
-        "id": "antigravity-plugins-official/plugin/science",
+        "id": "antigravity-plugins-official/plugin/science-overview",
         "marketplace": "antigravity-plugins-official",
-        "version": "1.4.0"
+        "version": "1.0.2"
+      }
+    },
+    "scientific-literature": {
+      "installProvenance": {
+        "installedAt": "2026-12-01T02:46:00.083441Z"
+      },
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/scientific-literature",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.1.0"
+      }
+    },
+    "structural-biology": {
+      "installProvenance": {
+        "installedAt": "2026-12-01T02:45:59.776862Z"
+      },
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/structural-biology",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.0.3"
       }
     },
     "xiaoan-tamagotchi": {
@@ -53,17 +105,30 @@
     }
   },
   "sidecars": {
-    "science/biomolecular_structure_viewer": {
-      "projectId": "e7d35332-3aae-4931-9d58-8c5bc91413a1",
-      "resolvedPermissions": null,
+    "scientific-literature/citations_viewer": {
+      "projectId": "96147b30-ddcb-4724-a9c0-9e998bae878c",
+      "schemaVersion": 1
+    },
+    "scientific-literature/curated_dataset_viewer": {
+      "projectId": "49776ca4-3945-44f4-9e7c-d86998a84c00",
+      "schemaVersion": 1
+    },
+    "structural-biology/biomolecular_structure_viewer": {
+      "projectId": "3a75b503-08e3-411c-abff-54a0804148f5",
+      "schemaVersion": 1
+    },
+    "swarm/swarm_board": {
+      "projectId": "9f7440f6-7821-4157-bca3-128d8ed955ad",
+      "resolvedPermissions": {},
       "schemaVersion": 1
     }
   },
   "userSettings": {
-    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_TURBO",
+    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_AUTO",
     "cliRemoteControlHostname": "PVE-Remote-Worker",
     "enableNotificationsForSpecialEvents": false,
-    "enableTerminalSandbox": false,
+    "enableTerminalSandbox": true,
     "globalPermissionGrants": {
       "allow": [
         "read_url(mp.weixin.qq.com)",
@@ -77,36 +142,27 @@
         "mcp(kanban-task-manager/update_task_status)",
         "mcp(kanban-task-manager/list_tasks)",
         "write_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/brain/)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/brain/)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/builtin/skills/antigravity_guide/SKILL.md)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/kanban-task-manager/create_task.json)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/kanban-task-manager/list_tasks.json)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/kanban-task-manager/update_task_status.json)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/config/mcp_config.json)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/config/plugins/)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/config/scripts/pve_watchdog.sh)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/GEMINI.md)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/kb/.state_lifecycle.md)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/kb/.wardrobe.md)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/agy_meta.py)",
         "command(echo)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/mcp/kanban-task-manager/list_tasks.json)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/builtin/skills/agy-customizations/SKILL.md)",
         "mcp(kanban-task-manager/update_task_content)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/config/skills/session-brain-cleanup/SKILL.md)",
         "mcp(knowledge-manager/kb_search)",
         "mcp(knowledge-manager/kb_read)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/knowledge-manager/kb_search.json)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/knowledge-manager/kb_read.json)",
         "mcp(knowledge-manager/kb_audit)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/knowledge-manager/kb_record.json)",
         "mcp(knowledge-manager/kb_record)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/knowledge-manager/kb_audit.json)"
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/builtin/skills/)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/mcp/)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/project_permissions.json)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/config/)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/GEMINI.md)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/agy_meta.py)",
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/workbench_nonexistent_dummy)",
+        "mcp(gemini-api_gemini-api-docs/gemini_search_docs)",
+        "mcp(gemini-api_gemini-api-docs/gemini_get_doc)",
+        "read_file(/Users/kael/Library/XDG/data/uv/tools/google-colab-cli/lib/python3.12/site-packages/colab_cli/)"
       ]
     },
-    "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
+    "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ASK",
     "permissionGrantsV2Migrated": true,
-    "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
+    "permissionPreset": "AGENT_PERMISSION_PRESET_AUTO",
     "remoteControlEnabled": true,
     "remoteControlHostname": "kaelsmagic-local-silent-jet",
     "sandboxEnabledAtV2Migration": true,

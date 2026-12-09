@@ -23,10 +23,13 @@
         "read_file(/Users/kael/.gemini/Projects/taichi_launcher/)",
         "read_file(/Users/kael/Library/Scripts/taichi/antigravity/api.js)",
         "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/taichi_launcher)"
+      ],
+      "deny": [
+        "mcp(colab/*)"
       ]
     },
     "v2Migrated": true
   },
-  "updatedAt": "2026-11-09T09:47:49.701Z",
+  "updatedAt": "2026-11-19T08:44:05.647Z",
   "taichiProjectPermissionsEnabled": true
 }

@@ -17,14 +17,17 @@ Invoke the `ops` agent ONLY when you need to execute high-cost, non-idempotent, 
 Do NOT invoke `ops` for local unit tests (that is the `dev` agent's job).
 
 **Invocation Rules**:
-1. Inform the `ops` agent of the exact path to the project's `command_log.md` (e.g., `~/.gemini/Projects/<project_name>/kb/command_log.md`).
+1. Ensure `$META_DIR` directory read access is already authorized in the Main Agent tab, then inform the `ops` agent of the exact path to the project's `playbook.md` (e.g., `~/.gemini/Projects/<project_name>/kb/playbook.md`).
 2. Read `~/.gemini/Projects/<project_name>/IRON_RULES.md`. Extract ONLY the `[Global]` and `[Ops Agent]` sections and append them to the `ops` agent's prompt to ensure it has the correct sync and deployment ironclad rules.
-3. Clearly state the semantic goal of the script execution (e.g., "Sync files from A to B and push to remote").
-4. Warn the `ops` agent that if it cannot find the exact parameters in the log, it must suspend and report back to you rather than guessing.
-5. **Boundary Restriction**: Explicitly instruct the `ops` agent that it is STRICTLY FORBIDDEN from modifying any task metadata in `~/.gemini/Projects/<project_name>/tasks/`. All task state updates must be handled by you (the Main Agent).
+3. Clearly state the semantic goal of the script execution (e.g., "Sync files from A to B and push to remote"). Do NOT instruct `ops` to re-run unit tests already verified by `dev`.
+4. Warn the `ops` agent that if it cannot find the exact parameters in the playbook, it must suspend with `[ASK_USER_VIA_PARENT]` (NEVER calling `ask_question` itself) rather than guessing.
+5. **Boundary & Parent-Delegated Escalation Restriction**: Explicitly instruct the `ops` agent that it is STRICTLY FORBIDDEN from modifying any task metadata in `~/.gemini/Projects/<project_name>/tasks/` or calling unwhitelisted `run_command(..., BypassSandbox: true)` itself. Whenever a command requires host/network access (`git push`, `gh`, `ssh`, `xcodebuild`, localhost CDP), `ops` must suspend with `[ESCALATE_TO_PARENT]` so you (the Main Agent) execute/authorize it in the Main Chat Tab.
 
 **Delegation Lifecycle**:
 1. **Assign**: Main Agent delegates the execution task to the `ops` agent.
-2. **Suspend for Parameter Check**: If `ops` cannot find historical parameters, it will suspend and ask you. You MUST then ask the user for confirmation. Once the user replies, send the parameters back to the `ops` agent to wake it up.
-3. **Execute & Log**: The `ops` agent runs the script and writes the successful command to `command_log.md`.
-4. **Kill**: Once `ops` reports successful execution and logging, the Main Agent uses `manage_subagents` to `kill` it.
+2. **Suspend for Parameter Check (`[ASK_USER_VIA_PARENT]`)**: If `ops` cannot find historical parameters in the playbook, it suspends and asks you. You MUST ask the user in the **Main Chat Tab** (via text or `ask_question`), then send the confirmed parameters back to `ops` via `send_message` to wake it up.
+3. **Parent-Delegated Privilege Escalation (`[ESCALATE_TO_PARENT]`) & Curate**:
+   - Commands that work in the sandbox (or match an existing persistent `allow` prefix) run directly inside `ops`.
+   - When `ops` hits a sandbox boundary (`git push`, `ssh`, `xcodebuild`, etc.) and suspends with `[ESCALATE_TO_PARENT]`, execute `run_command(..., BypassSandbox: true)` directly in the **Main Chat Tab** (where the user sees the approval prompt immediately).
+   - If `Continuation: needs_output_relay` (e.g., `ops` needs stdout to run subsequent steps or curate a new recipe into `playbook.md`), relay the output back via `send_message`; if `Continuation: final_step` (e.g., final `git push` of an already-curated playbook command), complete it directly in the Main Agent.
+4. **Kill**: Once execution and any needed `playbook.md` curation are complete, the Main Agent uses `manage_subagents` to `kill` `ops`.

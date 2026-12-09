@@ -1,0 +1,35 @@
+{
+  "id":  "bb518556-75ec-43b3-a057-86b7b88fb893",
+  "name":  "glint",
+  "projectResources":  {
+    "resources":  [
+      {
+        "gitFolder":  {
+          "folderUri":  "file:///Users/kael/Projects/glint"
+        }
+      }
+    ]
+  },
+  "permissionGrants":  {
+    "permissionGrants":  {
+      "allow":  [
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/glint/kb/webkit_proxy_and_hotkey.md)",
+        "read_file(/Users/kael/Library/XDG/config/glint/config.json)"
+      ],
+      "deny":  [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated":  true
+  },
+  "settings":  {
+    "fileAccessPolicy":  "AGENT_SETTING_POLICY_ASK",
+    "internetPolicy":  "AGENT_SETTING_POLICY_ASK",
+    "sandboxMode":  true,
+    "autoExecutionPolicy":  "CASCADE_COMMANDS_AUTO_EXECUTION_AUTO",
+    "artifactReviewMode":  "ARTIFACT_REVIEW_MODE_TURBO",
+    "permissionPreset":  "AGENT_PERMISSION_PRESET_AUTO"
+  },
+  "updatedAt":  "2026-11-22T05:08:13.812Z",
+  "isWorkspaceOnly":  false
+}

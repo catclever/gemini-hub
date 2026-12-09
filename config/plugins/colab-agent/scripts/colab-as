@@ -1,0 +1,294 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage:
+  colab-as --list
+  colab-as default <colab-args...>
+  colab-as <profile_or_email> <colab-args...>
+  colab-as -h | --help
+
+Examples:
+  colab-as --list
+  colab-as default sessions
+  colab-as kaelina usage
+  colab-as catclever sessions
+  colab-as kaelina1029@gmail.com new -s train-a100 --gpu A100
+
+Environment overrides:
+  COLAB_ACCOUNTS_CONFIG  Path to accounts.json
+  COLAB_ACCOUNT          Default profile override when using `default`
+  COLAB_CLI_BIN          Explicit path to `colab` binary
+EOF
+}
+
+if [ $# -eq 0 ]; then
+  usage >&2
+  exit 2
+fi
+
+case "$1" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+resolve_config_path() {
+  if [ -n "${COLAB_ACCOUNTS_CONFIG:-}" ]; then
+    printf '%s\n' "$COLAB_ACCOUNTS_CONFIG"
+    return 0
+  fi
+
+  local real_script script_dir cand
+  real_script="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$0")"
+  script_dir="$(dirname "$real_script")"
+
+  for cand in \
+    "${script_dir}/../accounts.json" \
+    "/root/.gemini/config/plugins/colab-agent/accounts.json" \
+    "${HOME}/.gemini/config/plugins/colab-agent/accounts.json"; do
+    if [ -f "$cand" ]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+
+  printf '%s\n' "${script_dir}/../accounts.json"
+  return 0
+}
+
+resolve_colab_bin() {
+  if [ -n "${COLAB_CLI_BIN:-}" ]; then
+    if [ -x "$COLAB_CLI_BIN" ]; then
+      printf '%s\n' "$COLAB_CLI_BIN"
+      return 0
+    fi
+    echo "Error: COLAB_CLI_BIN='$COLAB_CLI_BIN' is not executable." >&2
+    return 127
+  fi
+
+  local found cand
+  found="$(command -v colab 2>/dev/null || true)"
+  if [ -n "$found" ] && [ -x "$found" ]; then
+    printf '%s\n' "$found"
+    return 0
+  fi
+
+  for cand in \
+    "/root/.local/bin/colab" \
+    "/Users/kael/Library/XDG/bin/colab" \
+    "${HOME}/.local/bin/colab"; do
+    if [ -x "$cand" ]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+
+  echo "Error: Could not locate executable 'colab' binary." >&2
+  return 127
+}
+
+OS_NAME="$(uname -s)"
+CONFIG_PATH="$(resolve_config_path)"
+
+if [ "$1" = "--list" ]; then
+  if [ ! -f "$CONFIG_PATH" ]; then
+    echo "Error: accounts config not found at '$CONFIG_PATH'." >&2
+    exit 2
+  fi
+  python3 - "$CONFIG_PATH" "$OS_NAME" "$HOME" "${COLAB_ACCOUNT:-}" <<'PY'
+import json
+import os
+import sys
+
+cfg_path, os_name, cur_home, env_override = sys.argv[1:5]
+try:
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+except Exception as exc:
+    print(f"Error: failed to read accounts config '{cfg_path}': {exc}", file=sys.stderr)
+    sys.exit(2)
+
+if not isinstance(data, dict) or not isinstance(data.get("accounts"), dict):
+    print(f"Error: invalid accounts config '{cfg_path}': missing 'accounts' mapping.", file=sys.stderr)
+    sys.exit(2)
+
+accounts = data["accounts"]
+cfg_default = str(data.get("default_account", "") or "").strip()
+eff_default = env_override.strip() if (env_override.strip() and env_override.strip().lower() != "default") else cfg_default
+is_linux_root = (os_name == "Linux" and hasattr(os, "geteuid") and os.geteuid() == 0)
+cur_home_real = os.path.realpath(cur_home) if cur_home else ""
+
+print(f"config_path: {cfg_path}")
+if env_override.strip():
+    print(f"default_account: {eff_default} (config: {cfg_default}, env COLAB_ACCOUNT: {env_override.strip()})")
+else:
+    print(f"default_account: {eff_default}")
+
+rows = []
+for name, entry in accounts.items():
+    if not isinstance(entry, dict):
+        continue
+    email = str(entry.get("email", "") or "").strip()
+    tier = str(entry.get("tier", "") or "").strip()
+    pve_home = str(entry.get("pve_home", "") or "").strip()
+    local_home = str(entry.get("local_home", "") or "").strip()
+    raw_home = (pve_home or local_home) if is_linux_root else (local_home or pve_home)
+    norm_raw = raw_home.rstrip("/") if raw_home != "/" else "/"
+    if norm_raw in ("", "~", "/root"):
+        legacy = True
+        display_home = raw_home or "~"
+    else:
+        expanded = os.path.abspath(os.path.expanduser(raw_home))
+        legacy = bool(cur_home_real and os.path.realpath(expanded) == cur_home_real)
+        display_home = raw_home
+    rows.append((name, email, tier, display_home, "yes" if legacy else "no"))
+
+headers = ("NAME", "EMAIL", "TIER", "HOME", "LEGACY")
+widths = [len(h) for h in headers]
+for r in rows:
+    for i, val in enumerate(r):
+        widths[i] = max(widths[i], len(val))
+
+fmt = "  ".join(f"{{:<{w}}}" for w in widths)
+print(fmt.format(*headers))
+for r in rows:
+    print(fmt.format(*r))
+PY
+  exit 0
+fi
+
+PROFILE_ARG="$1"
+shift
+
+set +e
+RESOLVED="$(python3 - "$CONFIG_PATH" "$PROFILE_ARG" "$OS_NAME" "$HOME" "${COLAB_ACCOUNT:-}" <<'PY'
+import json
+import os
+import sys
+
+cfg_path, profile_arg, os_name, cur_home, env_override = sys.argv[1:6]
+raw_arg = (profile_arg or "").strip()
+env_sel = (env_override or "").strip()
+
+if not os.path.isfile(cfg_path):
+    if raw_arg.lower() == "default" and (not env_sel or env_sel.lower() == "default"):
+        print("1")
+        print(cur_home or "/root")
+        sys.exit(0)
+    target_label = env_sel if raw_arg.lower() == "default" else raw_arg
+    print(
+        f"Error: unknown Colab profile '{target_label}'; accounts config not found at '{cfg_path}'.",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
+try:
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+except Exception as exc:
+    print(f"Error: failed to parse accounts config '{cfg_path}': {exc}", file=sys.stderr)
+    sys.exit(2)
+
+accounts = data.get("accounts") if isinstance(data, dict) else None
+if not isinstance(accounts, dict) or not accounts:
+    print(f"Error: invalid accounts config '{cfg_path}': no 'accounts' defined.", file=sys.stderr)
+    sys.exit(2)
+
+valid_desc = ", ".join(
+    f"{k} ({v.get('email', '')})" if isinstance(v, dict) and v.get("email") else k
+    for k, v in accounts.items()
+)
+
+if raw_arg.lower() == "default":
+    if env_sel and env_sel.lower() != "default":
+        selector = env_sel
+    else:
+        selector = str(data.get("default_account", "") or "").strip()
+        if not selector:
+            print(
+                f"Error: no 'default_account' set in '{cfg_path}'. Valid profiles: {valid_desc}",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+else:
+    selector = raw_arg
+
+sel_lower = selector.lower()
+matched_entry = None
+for name, entry in accounts.items():
+    if not isinstance(entry, dict):
+        continue
+    if name.strip().lower() == sel_lower:
+        matched_entry = entry
+        break
+    email = str(entry.get("email", "") or "").strip().lower()
+    if email and email == sel_lower:
+        matched_entry = entry
+        break
+
+if matched_entry is None:
+    print(
+        f"Error: unknown Colab profile '{selector}'. Valid profiles: {valid_desc}",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
+is_linux_root = (os_name == "Linux" and hasattr(os, "geteuid") and os.geteuid() == 0)
+pve_home = str(matched_entry.get("pve_home", "") or "").strip()
+local_home = str(matched_entry.get("local_home", "") or "").strip()
+raw_home = (pve_home or local_home) if is_linux_root else (local_home or pve_home)
+
+norm_raw = raw_home.rstrip("/") if raw_home != "/" else "/"
+cur_home_real = os.path.realpath(cur_home) if cur_home else ""
+
+if norm_raw in ("", "~", "/root"):
+    is_legacy = True
+    target_home = cur_home or "/root"
+else:
+    expanded = os.path.abspath(os.path.expanduser(raw_home))
+    is_legacy = bool(cur_home_real and os.path.realpath(expanded) == cur_home_real)
+    target_home = expanded
+
+print("1" if is_legacy else "0")
+print(target_home)
+PY
+)"
+PY_RC=$?
+set -e
+
+if [ "$PY_RC" -ne 0 ]; then
+  exit "$PY_RC"
+fi
+
+IS_LEGACY="$(printf '%s\n' "$RESOLVED" | sed -n '1p')"
+TARGET_HOME="$(printf '%s\n' "$RESOLVED" | sed -n '2p')"
+
+COLAB_BIN="$(resolve_colab_bin)"
+
+if [ "$IS_LEGACY" = "1" ]; then
+  exec "$COLAB_BIN" ${@+"$@"}
+fi
+
+if [ "$OS_NAME" = "Linux" ]; then
+  mkdir -p \
+    "$TARGET_HOME/.config/python_keyring" \
+    "$TARGET_HOME/.config/colab-cli" \
+    "$TARGET_HOME/.local/share/python_keyring"
+  chmod 700 "$TARGET_HOME"
+  if [ ! -f "$TARGET_HOME/.config/python_keyring/keyringrc.cfg" ]; then
+    printf '[backend]\ndefault-keyring=keyrings.alt.file.PlaintextKeyring\n' > "$TARGET_HOME/.config/python_keyring/keyringrc.cfg"
+    chmod 600 "$TARGET_HOME/.config/python_keyring/keyringrc.cfg"
+  fi
+else
+  mkdir -p "$TARGET_HOME/.config/colab-cli"
+fi
+
+exec env \
+  HOME="$TARGET_HOME" \
+  XDG_CONFIG_HOME="$TARGET_HOME/.config" \
+  XDG_DATA_HOME="$TARGET_HOME/.local/share" \
+  OAUTHLIB_RELAX_TOKEN_SCOPE=1 \
+  "$COLAB_BIN" ${@+"$@"}

@@ -11,13 +11,11 @@
   "permissionGrants": {
     "permissionGrants": {
       "allow": [
-        "write_file(/Users/kael/Library/XDG_Exile/gemini/Projects/psy_garden/IRON_RULES.md)",
-        "write_file(/Users/kael/Library/XDG_Exile/gemini/Projects/psy_garden/git_status.md)",
-        "write_file(/Users/kael/Library/XDG_Exile/gemini/Projects/psy_garden/cmd/pve_pipeline_launcher.sh)",
         "command(/Users/kael/.gemini/Projects/psy_garden/cmd/pve_pipeline_launcher.sh)",
         "read_file(/Users/kael/.gemini/Projects/psy_garden/)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/psy_garden/IRON_RULES.md)",
-        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/psy_garden/kb/plant_database.json)"
+        "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/psy_garden/)",
+        "write_file(/Users/kael/Library/XDG_Exile/gemini/Projects/psy_garden/git_status.md)",
+        "mcp(colab/*)"
       ]
     },
     "v2Migrated": true
@@ -30,6 +28,7 @@
     "artifactReviewMode": "ARTIFACT_REVIEW_MODE_ALWAYS",
     "permissionPreset": "AGENT_PERMISSION_PRESET_AUTO"
   },
-  "updatedAt": "2026-11-09T09:47:49.705Z",
-  "taichiProjectPermissionsEnabled": true
+  "updatedAt": "2026-11-30T04:31:35.802Z",
+  "taichiProjectPermissionsEnabled": true,
+  "taichiRejectedMergeDirs": []
 }

@@ -1,5 +1,15 @@
 {
-  "id":  "default-cli-project",
-  "name":  "CLI Project",
-  "projectResources":  {}
+  "id": "default-cli-project",
+  "name": "CLI Project",
+  "projectResources": {},
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  },
+  "updatedAt": "2026-11-19T08:44:05.647Z"
 }

@@ -17,11 +17,24 @@
       "allow": [
         "read_file(/Users/kael/Library/XDG_Exile/gemini/config/plugins/chrome-devtools-plugin/skills/chrome-devtools/SKILL.md)",
         "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/HollyShit/)",
-        "command(python3 ~/.gemini/Projects/agy_meta.py /Users/kael/workbench/HollyShit)"
+        "command(python3 ~/.gemini/Projects/agy_meta.py /Users/kael/workbench/HollyShit)",
+        "read_file(/Users/kael/Library/CloudStorage/GoogleDrive-saint.archangel.satan@gmail.com/我的云端硬盘/Colab Notebooks/HollyShit_Phase0_v3.ipynb)",
+        "mcp(colab/*)"
       ]
     },
     "v2Migrated": true
   },
-  "updatedAt": "2026-11-09T09:47:49.701Z",
-  "taichiProjectPermissionsEnabled": true
+  "updatedAt": "2026-11-19T08:49:02.376Z",
+  "taichiProjectPermissionsEnabled": true,
+  "taichiRejectedMergeDirs": [
+    "/Users/kael/Library/XDG_Exile/gemini/"
+  ],
+  "settings": {
+    "fileAccessPolicy": "AGENT_SETTING_POLICY_ASK",
+    "internetPolicy": "AGENT_SETTING_POLICY_ASK",
+    "sandboxMode": true,
+    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_AUTO",
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_DEFAULT",
+    "permissionPreset": "AGENT_PERMISSION_PRESET_AUTO"
+  }
 }

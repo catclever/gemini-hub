@@ -64,6 +64,38 @@ def normalize_status_value(raw: any) -> str:
         return STATUS_MAPPING[norm]
     return "backlog"
 
+SESSION_UUID_RE = re.compile(
+    r"^(?:conversation://)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\Z",
+    re.IGNORECASE,
+)
+
+def normalize_session_value(raw: any) -> str | None:
+    """Validate and canonicalize a task session identifier.
+
+    Accepts None, empty/null-like strings ('', 'null', '~', 'none'), a raw UUID,
+    or 'conversation://<uuid>' (case-insensitive). Valid values are canonicalized
+    to 'conversation://<uuid-lower>'. Raises ValueError for invalid non-empty strings.
+    """
+    if raw is None:
+        return None
+
+    s = str(raw).strip()
+    while len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
+        s = s[1:-1].strip()
+
+    if not s or s.lower() in ("null", "~", "none"):
+        return None
+
+    match = SESSION_UUID_RE.match(s)
+    if not match:
+        raise ValueError(
+            f"Invalid session identifier {raw!r}. "
+            "Expected a UUID (e.g. 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx') "
+            "or 'conversation://<uuid>'."
+        )
+
+    return f"conversation://{match.group(1).lower()}"
+
 mcp = MCPServer("KanbanTaskManager")
 
 def resolve_project_tasks_dir(project: str) -> tuple[str, str]:
@@ -88,7 +120,7 @@ def resolve_project_tasks_dir(project: str) -> tuple[str, str]:
 def parse_frontmatter(content: str):
     match = re.match(r"^---\s*\n(.*?)\n---\s*\n(.*)", content, re.DOTALL)
     if match:
-        return yaml.safe_load(match.group(1)), match.group(2)
+        return yaml.safe_load(match.group(1)) or {}, match.group(2)
     return {}, content
 
 def format_frontmatter(metadata: dict, body: str) -> str:
@@ -144,6 +176,136 @@ def generate_default_task_body(title: str, status: str, description: str = "") -
                 f"- [ ] 核心实现步骤 1\n"
             )
 
+def _extract_task_number(filename: str) -> int | None:
+    """Extracts the integer task sequence number from a task .md filename (basename or path)."""
+    base = os.path.basename(filename)
+    if not base.endswith(".md"):
+        return None
+    # Check suffix like _056.md or -056.md
+    m = re.search(r"[-_](\d+)\.md$", base)
+    if m:
+        return int(m.group(1))
+    # Check prefix like task_001_...md or 001_...md
+    m = re.search(r"^(?:task[-_]?)?(\d+)[-_]", base, re.IGNORECASE)
+    if m:
+        return int(m.group(1))
+    return None
+
+def _iter_hot_task_files(tasks_dir: str):
+    """Yields full paths of task .md files in tasks_dir root (non-recursive)."""
+    if not os.path.isdir(tasks_dir):
+        return
+    for fname in sorted(os.listdir(tasks_dir)):
+        if not fname.endswith(".md"):
+            continue
+        full_path = os.path.join(tasks_dir, fname)
+        if os.path.isfile(full_path):
+            yield full_path
+
+def _iter_archive_task_files(tasks_dir: str):
+    """Yields full paths of task .md files recursively inside tasks_dir/archive, skipping index.md."""
+    archive_dir = os.path.join(tasks_dir, "archive")
+    if not os.path.isdir(archive_dir):
+        return
+    for root, dirs, files in os.walk(archive_dir):
+        dirs.sort()
+        for fname in sorted(files):
+            if not fname.endswith(".md") or fname.lower() == "index.md":
+                continue
+            yield os.path.join(root, fname)
+
+def _is_in_archive(tasks_dir: str, file_path: str) -> bool:
+    """Returns True if file_path resides inside tasks_dir/archive."""
+    archive_dir = os.path.abspath(os.path.join(tasks_dir, "archive"))
+    abs_file_path = os.path.abspath(file_path)
+    try:
+        return os.path.commonpath([archive_dir, abs_file_path]) == archive_dir
+    except ValueError:
+        return False
+
+def _resolve_non_colliding_path(target_dir: str, filename: str, tag: str = "restored") -> str:
+    """Returns target_dir/filename if available, otherwise disambiguates with a prefix preserving trailing _NNN.md."""
+    candidate = os.path.join(target_dir, filename)
+    if not os.path.exists(candidate):
+        return candidate
+    counter = 1
+    while os.path.exists(candidate):
+        candidate = os.path.join(target_dir, f"{tag}{counter}_{filename}")
+        counter += 1
+    return candidate
+
+def _escape_md_cell(value: any) -> str:
+    """Formats and escapes a value for safe inclusion in a Markdown table cell."""
+    if value is None:
+        return ""
+    text = str(value).replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
+    return text.replace("|", "\\|").strip()
+
+def _update_archive_index(tasks_dir: str) -> str | None:
+    """Rebuilds tasks_dir/archive/index.md from all archived task markdown files."""
+    archive_dir = os.path.join(tasks_dir, "archive")
+    if not os.path.isdir(archive_dir):
+        return None
+
+    entries = []
+    for file_path in _iter_archive_task_files(tasks_dir):
+        stem = os.path.basename(file_path)[:-3]
+        num = _extract_task_number(file_path)
+        rel_path = os.path.relpath(file_path, archive_dir).replace(os.sep, "/")
+
+        meta = {}
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                meta, _ = parse_frontmatter(f.read())
+        except Exception:
+            meta = {}
+
+        if not isinstance(meta, dict):
+            meta = {}
+
+        task_id = meta.get("id") or stem
+        title = meta.get("title") or "Untitled"
+        raw_tags = meta.get("tags")
+        if isinstance(raw_tags, list):
+            tags_str = ", ".join(str(t) for t in raw_tags if t is not None)
+        elif raw_tags:
+            tags_str = str(raw_tags)
+        else:
+            tags_str = ""
+        session = meta.get("session") or ""
+
+        num_display = f"{num:03d}" if num is not None else "-"
+        entries.append((
+            num if num is not None else -1,
+            rel_path,
+            (
+                _escape_md_cell(num_display),
+                _escape_md_cell(task_id),
+                _escape_md_cell(title),
+                _escape_md_cell(tags_str),
+                _escape_md_cell(session),
+                _escape_md_cell(rel_path),
+            ),
+        ))
+
+    entries.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    lines = [
+        "# Archived Tasks Index",
+        "",
+        f"Total archived tasks: {len(entries)}",
+        "",
+        "| # | ID | Title | Tags | Session | File |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for _, _, row in entries:
+        lines.append(f"| {' | '.join(row)} |")
+
+    index_path = os.path.join(archive_dir, "index.md")
+    with open(index_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return index_path
+
 @mcp.tool()
 def list_tasks(project: str) -> str:
     """List all tasks and their exact statuses for a specific project or workspace path."""
@@ -154,14 +316,18 @@ def list_tasks(project: str) -> str:
     
     results = []
     for file_path in sorted(glob.glob(os.path.join(tasks_dir, "*.md"))):
-        with open(file_path, "r", encoding="utf-8") as f:
-            content = f.read()
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                content = f.read()
             meta, _ = parse_frontmatter(content)
-            if meta:
-                task_id = meta.get("id", os.path.basename(file_path).replace(".md", ""))
-                status = meta.get("status", "unknown")
-                title = meta.get("title", "Untitled")
-                results.append(f"[{task_id}] {title} (Status: {status})")
+        except Exception as e:
+            sys.stderr.write(f"[KanbanMCP] Skipping unreadable/malformed task {file_path}: {e}\n")
+            continue
+        if isinstance(meta, dict) and meta:
+            task_id = meta.get("id", os.path.basename(file_path).replace(".md", ""))
+            status = meta.get("status", "unknown")
+            title = meta.get("title", "Untitled")
+            results.append(f"[{task_id}] {title} (Status: {status})")
     return "\n".join(results) if results else f"No tasks found for project '{canonical_name}'."
 
 def clean_task_slug(task_id: str, title: str = "") -> str:
@@ -192,30 +358,71 @@ def clean_task_slug(task_id: str, title: str = "") -> str:
     return slug or "task"
 
 def get_next_task_number(tasks_dir: str) -> int:
-    """Finds the highest sequence number in tasks_dir and returns next number (max + 1)."""
+    """Finds the highest sequence number across tasks_dir and tasks_dir/archive and returns next number (max + 1)."""
     max_num = 0
     if not os.path.exists(tasks_dir):
         return 1
-    
-    for f in os.listdir(tasks_dir):
-        if not f.endswith(".md"):
-            continue
-        # Check suffix like _056.md or -056.md
-        m = re.search(r"[-_](\d+)\.md$", f)
-        if m:
-            max_num = max(max_num, int(m.group(1)))
-            continue
-        # Check prefix like task_001_...md or 001_...md
-        m = re.search(r"^(?:task[-_]?)?(\d+)[-_]", f)
-        if m:
-            max_num = max(max_num, int(m.group(1)))
-            continue
-            
+
+    for file_path in (*_iter_hot_task_files(tasks_dir), *_iter_archive_task_files(tasks_dir)):
+        num = _extract_task_number(file_path)
+        if num is not None:
+            max_num = max(max_num, num)
+
     return max_num + 1
 
-def find_task_file(tasks_dir: str, task_id: str) -> tuple[str, str]:
+def _find_task_in_files(file_paths: list[str], clean_id: str) -> tuple[str | None, str | None]:
+    """Searches a list of task .md paths by exact stem, numeric sequence, or bare slug."""
+    # 1. Exact match
+    for file_path in file_paths:
+        stem = os.path.basename(file_path)[:-3]
+        if stem == clean_id:
+            return stem, file_path
+
+    # 2. Numeric match: e.g. "057" or "57", or "task_057"
+    num_match = re.match(r"^(?:task[-_]?)?(\d+)$", clean_id, re.IGNORECASE)
+    if num_match:
+        target_num = int(num_match.group(1))
+        for file_path in file_paths:
+            num = _extract_task_number(file_path)
+            if num is not None and num == target_num:
+                stem = os.path.basename(file_path)[:-3]
+                return stem, file_path
+        # Pure numeric queries should not fall back to slug matching (which turns digits into "task")
+        return None, None
+
+    # 3. Slug match: e.g. "backend_temp_card_expiration" -> backend_temp_card_expiration_*.md
+    slug = clean_task_slug(clean_id)
+    matches = []
+    for file_path in file_paths:
+        stem = os.path.basename(file_path)[:-3]
+        if clean_task_slug(stem) == slug:
+            matches.append((stem, file_path))
+
+    if len(matches) == 1:
+        return matches[0]
+    elif len(matches) > 1:
+        # BUGFIX (numeric sort for duplicate slug matches):
+        # 1. Problem: Previously sorted matching task stems lexicographically (`x[0]` descending),
+        #    causing zero-padded 3-digit IDs like `slug_999` to rank newer than 4-digit `slug_1000`
+        #    ("9" > "1") once task numbers cross 999.
+        # 2. Resolution: Sort by `(extracted_number, stem)` descending using `_extract_task_number`,
+        #    mapping unnumbered files (`None`) to `-1` so numeric ordering always wins and ties fall back to stem.
+        # 3. Caveats: Assumes task sequence numbers are embedded in filenames via supported prefix/suffix
+        #    patterns; unnumbered files sort below `#0` (`-1`) and rely on lexicographical stem order.
+        matches.sort(
+            key=lambda x: (
+                num if (num := _extract_task_number(x[1])) is not None else -1,
+                x[0],
+            ),
+            reverse=True,
+        )
+        return matches[0]
+
+    return None, None
+
+def find_task_file(tasks_dir: str, task_id: str) -> tuple[str | None, str | None]:
     """
-    Locates task file in tasks_dir.
+    Locates task file in tasks_dir (hot tier first, then recursive tasks_dir/archive fallback).
     Returns (actual_task_id, file_path) or (None, None).
     Supports:
     1. Exact match: task_id.md
@@ -228,45 +435,47 @@ def find_task_file(tasks_dir: str, task_id: str) -> tuple[str, str]:
     clean_id = str(task_id).strip()
     if clean_id.endswith(".md"):
         clean_id = clean_id[:-3]
-        
-    exact_path = os.path.join(tasks_dir, f"{clean_id}.md")
-    if os.path.exists(exact_path):
-        return clean_id, exact_path
-        
-    # Check if task_id is a number or "task_XX"
-    num_match = re.match(r"^(?:task[-_]?)?(\d+)$", clean_id, re.IGNORECASE)
-    if num_match:
-        target_num = int(num_match.group(1))
-        for f in os.listdir(tasks_dir):
-            if not f.endswith(".md"):
-                continue
-            m = re.search(r"[-_](\d+)\.md$", f) or re.search(r"^(?:task[-_]?)?(\d+)[-_]", f)
-            if m and int(m.group(1)) == target_num:
-                found_id = f[:-3]
-                return found_id, os.path.join(tasks_dir, f)
-                
-    # Check if task_id matches slug (without sequence number)
-    slug = clean_task_slug(clean_id)
-    matches = []
-    for f in os.listdir(tasks_dir):
-        if not f.endswith(".md"):
-            continue
-        stem = f[:-3]
-        if clean_task_slug(stem) == slug:
-            matches.append((stem, os.path.join(tasks_dir, f)))
-            
-    if len(matches) == 1:
-        return matches[0]
-    elif len(matches) > 1:
-        # Return highest sequence number / most recent
-        matches.sort(key=lambda x: x[0], reverse=True)
-        return matches[0]
+    if not clean_id:
+        return None, None
 
-    return None, None
+    hot_files = list(_iter_hot_task_files(tasks_dir))
+    found_id, found_path = _find_task_in_files(hot_files, clean_id)
+    if found_path:
+        return found_id, found_path
+
+    archive_files = list(_iter_archive_task_files(tasks_dir))
+    return _find_task_in_files(archive_files, clean_id)
 
 @mcp.tool()
-def update_task_status(project: str, task_id: str, status: StatusEnum) -> str:
-    """Update the status of a specific task with strict enumeration checking."""
+def update_task_status(
+    project: str,
+    task_id: str,
+    status: StatusEnum,
+    session: str = None,
+) -> str:
+    """Update the status (and optionally bind/update the session) of a specific task.
+
+    Args:
+        project: Project name or workspace path.
+        task_id: Task ID, bare slug, or task sequence number.
+        status: Strict status enum ('backlog', 'active', 'in_review', 'completed').
+        session: Optional session identifier (UUID or 'conversation://<uuid>').
+            Bind the active Main Conversation ID here when moving a 'backlog' task to 'active'.
+            If omitted, None, or whitespace-only, the existing session is preserved.
+            Pass 'null', '~', or 'none' to explicitly clear the session (cannot bind a new non-null session while status=='backlog').
+    """
+    update_session = session is not None and str(session).strip() != ""
+    norm_session = None
+    backlog_session_cleared = False
+    if update_session:
+        try:
+            norm_session = normalize_session_value(session)
+        except ValueError as e:
+            return f"Error: {e}"
+        if status == "backlog" and norm_session is not None:
+            norm_session = None
+            backlog_session_cleared = True
+
     try:
         canonical_name, tasks_dir = resolve_project_tasks_dir(project)
     except ValueError as e:
@@ -281,12 +490,34 @@ def update_task_status(project: str, task_id: str, status: StatusEnum) -> str:
     
     meta, body = parse_frontmatter(content)
     meta["status"] = status
+    if update_session:
+        meta["session"] = norm_session
     
     new_content = format_frontmatter(meta, body)
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(new_content)
-        
-    return f"Successfully updated [{canonical_name}] {actual_task_id} status to '{status}'."
+
+    restored_basename = None
+    if _is_in_archive(tasks_dir, file_path):
+        if status != "completed":
+            dest_path = _resolve_non_colliding_path(tasks_dir, os.path.basename(file_path))
+            os.replace(file_path, dest_path)
+            restored_basename = os.path.basename(dest_path)
+        _update_archive_index(tasks_dir)
+
+    notices = []
+    if restored_basename:
+        notices.append(f"(auto-restored from archive to {restored_basename})")
+    if update_session:
+        if backlog_session_cleared:
+            notices.append("(backlog task: cleared supplied session; bind session when moving to 'active')")
+        elif norm_session:
+            notices.append(f"(session: {norm_session})")
+        else:
+            notices.append("(session cleared)")
+    suffix = f" {' '.join(notices)}" if notices else ""
+
+    return f"Successfully updated [{canonical_name}] {actual_task_id} status to '{status}'{suffix}."
 
 @mcp.tool()
 def create_task(
@@ -301,18 +532,29 @@ def create_task(
 ) -> str:
     """Create a new task in the Kanban board with strictly enforced schema, automatic sequence numbering, and rich markdown scaffolding.
     NOTE: Do NOT manually write task sequence numbers (e.g. _001, _042) in task_id;
-    the MCP server will automatically strip any manual numbers and assign the next sequential number."""
+    the MCP server will automatically strip any manual numbers and assign the next sequential number.
+    Session rule: Unstarted 'backlog' tasks MUST leave session empty (any supplied session is omitted/cleared to None when status=='backlog').
+    Pass session (UUID or 'conversation://<uuid>', canonicalized to 'conversation://<uuid>') only when creating 'active'/'in_review'/'completed' tasks, or bind it later via update_task_status upon starting work."""
     try:
+        normalized_session = normalize_session_value(session)
         canonical_name, tasks_dir = resolve_project_tasks_dir(project)
     except ValueError as e:
         return f"Error: {e}"
+
+    backlog_session_omitted = False
+    if status == 'backlog' and normalized_session is not None:
+        normalized_session = None
+        backlog_session_omitted = True
     
     clean_slug = clean_task_slug(task_id, title)
     next_num = get_next_task_number(tasks_dir)
     final_task_id = f"{clean_slug}_{next_num:03d}"
     
     # Avoid collision in rare edge cases
-    while os.path.exists(os.path.join(tasks_dir, f"{final_task_id}.md")):
+    while (
+        os.path.exists(os.path.join(tasks_dir, f"{final_task_id}.md"))
+        or os.path.exists(os.path.join(tasks_dir, "archive", f"{final_task_id}.md"))
+    ):
         next_num += 1
         final_task_id = f"{clean_slug}_{next_num:03d}"
     
@@ -325,7 +567,7 @@ def create_task(
         "status": status,
         "priority": priority,
         "tags": tags or [],
-        "session": session
+        "session": normalized_session
     }
     
     body = generate_default_task_body(final_title, status, description)
@@ -333,7 +575,12 @@ def create_task(
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(new_content)
         
-    return f"Successfully created task [{canonical_name}] {final_task_id} (assigned #{next_num:03d})."
+    notice = (
+        " (backlog task: omitted session; bind session via update_task_status when moving to 'active')"
+        if backlog_session_omitted
+        else ""
+    )
+    return f"Successfully created task [{canonical_name}] {final_task_id} (assigned #{next_num:03d}).{notice}"
 
 @mcp.tool()
 def update_task_content(
@@ -380,6 +627,81 @@ def update_task_content(
         f.write(new_content)
         
     return f"Successfully updated content for [{canonical_name}] {actual_task_id} (mode: {mode})."
+
+@mcp.tool()
+def archive_tasks(project: str, keep_recent: int = 30, dry_run: bool = False) -> str:
+    """Archive older completed tasks from tasks/ into tasks/archive/ and refresh tasks/archive/index.md."""
+    if keep_recent < 0:
+        return f"Error: keep_recent must be >= 0 (got {keep_recent})."
+
+    try:
+        canonical_name, tasks_dir = resolve_project_tasks_dir(project)
+    except ValueError as e:
+        return f"Error: {e}"
+
+    completed_tasks = []
+    for file_path in _iter_hot_task_files(tasks_dir):
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                meta, _ = parse_frontmatter(f.read())
+        except Exception as e:
+            sys.stderr.write(f"[KanbanMCP] Skipping unreadable/malformed task {file_path}: {e}\n")
+            continue
+        if isinstance(meta, dict) and meta.get("status") == "completed":
+            num = _extract_task_number(file_path)
+            mtime = os.path.getmtime(file_path)
+            filename = os.path.basename(file_path)
+            task_id = meta.get("id") or filename[:-3]
+            completed_tasks.append((
+                num if num is not None else -1,
+                mtime,
+                filename,
+                task_id,
+                file_path,
+            ))
+
+    completed_tasks.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+    kept_tasks = completed_tasks[:keep_recent]
+    to_archive = completed_tasks[keep_recent:]
+
+    if dry_run:
+        lines = [
+            f"[Dry Run] Project '{canonical_name}': found {len(completed_tasks)} completed hot-tier task(s); "
+            f"would keep {len(kept_tasks)} and archive {len(to_archive)}."
+        ]
+        if to_archive:
+            lines.append("Would archive:")
+            for _, _, filename, task_id, _ in to_archive:
+                lines.append(f" - {task_id} ({filename})")
+        if kept_tasks:
+            lines.append("Would keep in hot tier:")
+            for _, _, filename, task_id, _ in kept_tasks:
+                lines.append(f" - {task_id} ({filename})")
+        return "\n".join(lines)
+
+    if not to_archive:
+        if os.path.isdir(os.path.join(tasks_dir, "archive")):
+            _update_archive_index(tasks_dir)
+        return (
+            f"No completed tasks archived for [{canonical_name}] "
+            f"(kept all {len(kept_tasks)} completed task(s) in hot tier; keep_recent={keep_recent})."
+        )
+
+    archive_dir = os.path.join(tasks_dir, "archive")
+    os.makedirs(archive_dir, exist_ok=True)
+
+    archived_ids = []
+    for _, _, filename, task_id, src_path in to_archive:
+        dest_path = _resolve_non_colliding_path(archive_dir, filename, tag="archived")
+        os.replace(src_path, dest_path)
+        archived_ids.append(task_id)
+
+    index_path = _update_archive_index(tasks_dir)
+    preview = ", ".join(archived_ids[:10]) + ("..." if len(archived_ids) > 10 else "")
+    return (
+        f"Successfully archived {len(archived_ids)} completed task(s) for [{canonical_name}] "
+        f"(kept {len(kept_tasks)} in hot tier; index updated at {index_path}): {preview}"
+    )
 
 @mcp.tool()
 def normalize_all_tasks() -> str:

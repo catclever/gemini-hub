@@ -1,5 +1,14 @@
 {
   "id": "outside-of-project",
   "name": "Outside of Project",
-  "updatedAt": "2026-07-17T01:09:11.735059Z"
+  "updatedAt": "2026-11-19T08:44:05.647Z",
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  }
 }

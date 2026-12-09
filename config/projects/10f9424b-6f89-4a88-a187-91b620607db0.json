@@ -11,8 +11,15 @@
     ]
   },
   "permissionGrants": {
-    "v2Migrated": true
+    "v2Migrated": true,
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    }
   },
   "settings": {},
-  "isWorkspaceOnly": false
+  "isWorkspaceOnly": false,
+  "updatedAt": "2026-11-19T08:44:05.647Z"
 }

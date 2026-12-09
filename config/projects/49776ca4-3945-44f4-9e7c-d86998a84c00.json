@@ -1,0 +1,18 @@
+{
+  "id": "49776ca4-3945-44f4-9e7c-d86998a84c00",
+  "name": "scientific-literature/curated_dataset_viewer",
+  "projectResources": {},
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  },
+  "sidecar": {
+    "sidecarId": "scientific-literature/curated_dataset_viewer"
+  },
+  "updatedAt": "2026-12-01T23:41:23.253Z"
+}

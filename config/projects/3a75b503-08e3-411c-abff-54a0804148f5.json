@@ -1,0 +1,21 @@
+{
+  "id": "3a75b503-08e3-411c-abff-54a0804148f5",
+  "name": "structural-biology/biomolecular_structure_viewer",
+  "projectResources": {},
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  },
+  "settings": {
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_TURBO"
+  },
+  "sidecar": {
+    "sidecarId": "structural-biology/biomolecular_structure_viewer"
+  },
+  "updatedAt": "2026-11-20T13:38:16.857Z"
+}

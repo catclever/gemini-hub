@@ -12,5 +12,14 @@
       }
     ]
   },
-  "updatedAt": "2026-05-17T07:21:23.414070Z"
+  "updatedAt": "2026-11-19T08:44:05.647Z",
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  }
 }

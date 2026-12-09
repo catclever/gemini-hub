@@ -24,6 +24,9 @@
         "read_file(/Users/kael/Library/Services/taichi/)",
         "read_file(/Users/kael/Library/XDG_Exile/gemini/Projects/antigravity-leviosa/)",
         "read_file(/Users/kael/Projects/antigravity-leviosa/)"
+      ],
+      "deny": [
+        "mcp(colab/*)"
       ]
     },
     "v2Migrated": true
@@ -36,6 +39,9 @@
     "artifactReviewMode": "ARTIFACT_REVIEW_MODE_ALWAYS",
     "permissionPreset": "AGENT_PERMISSION_PRESET_AUTO"
   },
-  "updatedAt": "2026-11-09T09:47:49.703Z",
-  "taichiProjectPermissionsEnabled": true
+  "updatedAt": "2026-11-19T08:44:05.647Z",
+  "taichiProjectPermissionsEnabled": true,
+  "taichiRejectedMergeDirs": [
+    "/Users/kael/Library/"
+  ]
 }

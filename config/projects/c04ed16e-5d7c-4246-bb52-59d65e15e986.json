@@ -15,6 +15,9 @@
     "permissionGrants": {
       "allow": [
         "read_file(/Users/kael/Library/XDG_Exile/gemini/antigravity/brain/52a6de60-7d35-4a5b-b5d3-e0cc06c868e1/scratch/run.log)"
+      ],
+      "deny": [
+        "mcp(colab/*)"
       ]
     },
     "v2Migrated": true
@@ -25,6 +28,6 @@
     "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_OFF",
     "artifactReviewMode": "ARTIFACT_REVIEW_MODE_ALWAYS"
   },
-  "updatedAt": "2026-11-09T09:47:49.706Z",
+  "updatedAt": "2026-11-19T08:44:05.647Z",
   "taichiProjectPermissionsEnabled": true
 }

@@ -1,0 +1,18 @@
+{
+  "id": "96147b30-ddcb-4724-a9c0-9e998bae878c",
+  "name": "scientific-literature/citations_viewer",
+  "projectResources": {},
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  },
+  "sidecar": {
+    "sidecarId": "scientific-literature/citations_viewer"
+  },
+  "updatedAt": "2026-12-01T23:41:23.253Z"
+}

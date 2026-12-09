@@ -24,6 +24,7 @@ Key capabilities:
 
 > [!NOTE]
 > The Live API connects directly via **WebSockets**. For WebRTC support or simplified integration, use a [partner integration](#partner-integrations).
+> For real-time interactive 3D/video world simulation with **Genie 4 (`models/genie-4`)** over `interactions.connect()`, use the **`google-gemini/genie-4-live-world`** skill instead.
 
 ## Models
 

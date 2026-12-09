@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# antiverse-sentinel: DONE-signal reaper for Antiverse task sessions on PVE
+# ==============================================================================
+# Problem: `agy -i` stays resident in its TUI after the task writes DONE to the
+#          signal file, so the runner never reaches its 2h warm-period loop and
+#          sessions pile up forever (RAM/swap exhaustion).
+#
+# Modes:
+#   watch  (Layer B, launched by the runner in background)
+#          Poll --signal-file; on DONE*/FAILED* wait --grace seconds, defer while
+#          a Zellij client is attached, then reap.
+#   reap   (Layer A, invoked by `antiverse reap` / watchdogs)
+#          Gracefully terminate the agy subtree under the runner. A reap marker is
+#          written first so the runner skips Level-1 auto-revive and falls into the
+#          lightweight warm-period loop (Enter -> agy -c), which later sleeps the
+#          session into (EXITED - attach to resurrect).
+#
+# Both modes are idempotent: if the marker exists, nothing happens.
+# ==============================================================================
+
+set -uo pipefail
+
+MODE="${1:-}"
+shift || true
+
+RUNNER_PID=""
+SIGNAL_FILE=""
+SESSION=""
+MARKER=""
+GRACE=60
+POLL=15
+FORCE=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --runner-pid)  RUNNER_PID="$2"; shift 2 ;;
+    --signal-file) SIGNAL_FILE="$2"; shift 2 ;;
+    --session)     SESSION="$2"; shift 2 ;;
+    --marker)      MARKER="$2"; shift 2 ;;
+    --grace)       GRACE="$2"; shift 2 ;;
+    --poll)        POLL="$2"; shift 2 ;;
+    --force)       FORCE=true; shift ;;
+    *) echo "[antiverse-sentinel] Unknown arg: $1" >&2; exit 2 ;;
+  esac
+done
+
+if [[ -z "$RUNNER_PID" || -z "$MARKER" ]]; then
+  echo "Usage: antiverse-sentinel <watch|reap> --runner-pid PID --marker PATH [--session NAME] [--signal-file PATH] [--grace SEC] [--force]" >&2
+  exit 2
+fi
+
+runner_alive() { kill -0 "$RUNNER_PID" 2>/dev/null; }
+
+attached_clients() {
+  [[ -z "$SESSION" ]] && { echo 0; return; }
+  zellij --session "$SESSION" action list-clients 2>/dev/null | tail -n +2 | grep -c '^[0-9]' || true
+}
+
+# Print all descendants of a PID, leaves first.
+descendants() {
+  local p="$1" c
+  for c in $(pgrep -P "$p" 2>/dev/null); do
+    descendants "$c"
+    echo "$c"
+  done
+}
+
+do_reap() {
+  [[ -f "$MARKER" ]] && return 0
+  runner_alive || return 0
+
+  # Target: the foreground `script` wrapper (holds agy). Exclude any sentinel.
+  local targets=() c
+  for c in $(pgrep -P "$RUNNER_PID" 2>/dev/null); do
+    if ps -o args= -p "$c" 2>/dev/null | grep -q 'antiverse-sentinel'; then
+      continue
+    fi
+    targets+=("$c")
+  done
+  [[ ${#targets[@]} -eq 0 ]] && return 0
+
+  touch "$MARKER"
+
+  local all=() t
+  for t in "${targets[@]}"; do
+    while read -r c; do [[ -n "$c" ]] && all+=("$c"); done < <(descendants "$t")
+    all+=("$t")
+  done
+
+  kill -TERM "${all[@]}" 2>/dev/null || true
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 1
+    local alive=false
+    for c in "${all[@]}"; do kill -0 "$c" 2>/dev/null && alive=true && break; done
+    [[ "$alive" == false ]] && return 0
+  done
+  kill -KILL "${all[@]}" 2>/dev/null || true
+  return 0
+}
+
+case "$MODE" in
+  reap)
+    if [[ "$FORCE" != true && "$(attached_clients)" -gt 0 ]]; then
+      echo "[antiverse-sentinel] Client attached to '$SESSION'; deferring reap (in-runner sentinel will retry)."
+      exit 0
+    fi
+    do_reap
+    ;;
+
+  watch)
+    [[ -z "$SIGNAL_FILE" ]] && { echo "[antiverse-sentinel] watch requires --signal-file" >&2; exit 2; }
+    while runner_alive; do
+      [[ -f "$MARKER" ]] && exit 0
+      STATUS=$(head -c 64 "$SIGNAL_FILE" 2>/dev/null || true)
+      if [[ "$STATUS" == DONE* || "$STATUS" == FAILED* ]]; then
+        # Grace: let agy flush its final summary into the TUI/log.
+        sleep "$GRACE"
+        # Never yank agy out from under an attached viewer.
+        while runner_alive && [[ ! -f "$MARKER" ]] && [[ "$(attached_clients)" -gt 0 ]]; do
+          sleep 30
+        done
+        do_reap
+        exit 0
+      fi
+      sleep "$POLL"
+    done
+    ;;
+
+  *)
+    echo "Usage: antiverse-sentinel <watch|reap> ..." >&2
+    exit 2
+    ;;
+esac

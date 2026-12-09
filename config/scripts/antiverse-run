@@ -26,6 +26,8 @@ FOCUS=true
 AS_TAB=false
 WARM_HOURS=2
 LOG_FILE=""
+SIGNAL_FILE=""
+REAP_GRACE=60
 COMMAND_ARGS=()
 
 # --- Tier Definitions ---
@@ -54,6 +56,10 @@ Options:
                             - dev|balanced (gemini-3.8-flash, effort: high) [default]
                             - ops|fast     (gemini-3.8-flash, effort: medium)
   --warm-hours <HOURS>    Hours to keep session active before auto-sleeping to (EXITED) (default: 2)
+  --signal-file <PATH>    Task completion signal file. When it reads DONE*/FAILED*, the in-runner
+                          sentinel gracefully exits agy (after --reap-grace, never while a client is
+                          attached) so the 2h warm period can start. Without it, agy -i stays resident.
+  --reap-grace <SEC>      Seconds to wait after DONE before reaping agy (default: 60)
   --as-tab                Run as a tab in existing session instead of isolated session
   --agy                   Run in autonomous AGY mode (auto-injects flags, model & effort)
   --force                 Kill / clean existing session or tab with the same name before launching
@@ -98,6 +104,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --warm-hours)
       WARM_HOURS="$2"
+      shift 2
+      ;;
+    --signal-file)
+      SIGNAL_FILE="$2"
+      shift 2
+      ;;
+    --reap-grace)
+      REAP_GRACE="$2"
       shift 2
       ;;
     --as-tab)
@@ -263,6 +277,8 @@ fi
 
 # Generate Safe Runner Script
 RUNNER_SCRIPT="/tmp/antiverse_runner_${SAFE_NAME}.sh"
+PID_FILE="/tmp/antiverse_${SAFE_NAME}.pid"
+REAP_MARKER="/tmp/antiverse_${SAFE_NAME}.reaped"
 CMD_STRING=$(printf '%q ' "${FINAL_CMD[@]}")
 
 cat << EOF > "$RUNNER_SCRIPT"
@@ -273,6 +289,16 @@ cat << EOF > "$RUNNER_SCRIPT"
 [ -f "\$HOME/.bashrc" ] && source "\$HOME/.bashrc" 2>/dev/null || true
 
 cd "$TAB_CWD" || exit 1
+
+# Lifecycle bookkeeping (consumed by antiverse-sentinel / 'antiverse reap')
+echo \$\$ > "$PID_FILE"
+rm -f "$REAP_MARKER"
+SENTINEL_PID=""
+if [ -n "$SIGNAL_FILE" ] && command -v antiverse-sentinel >/dev/null 2>&1; then
+  antiverse-sentinel watch --runner-pid \$\$ --signal-file "$SIGNAL_FILE" \\
+    --session "$TARGET_SESSION" --marker "$REAP_MARKER" --grace "$REAP_GRACE" </dev/null >/dev/null 2>&1 &
+  SENTINEL_PID=\$!
+fi
 
 echo "======================================================================"
 echo "🚀 [Antiverse] Starting Task: $TAB_NAME"
@@ -293,8 +319,23 @@ else
   CMD_EXIT=\$?
 fi
 
+# Main command returned: retire the sentinel so it never touches a later Enter-revived agy
+if [ -n "\$SENTINEL_PID" ]; then
+  kill "\$SENTINEL_PID" 2>/dev/null || true
+fi
+
+TASK_REAPED=false
+if [ -f "$REAP_MARKER" ]; then
+  TASK_REAPED=true
+  CMD_EXIT=0
+  echo ""
+  echo "======================================================================"
+  echo "✅ [Antiverse] 检测到任务完成信号，agy 已自动优雅收起（释放内存）"
+  echo "======================================================================"
+fi
+
 # Level 1: Crash Recovery (If agy crashed abnormally, auto-revive up to 3 times)
-if [ "$IS_AGY_TASK" = "true" ]; then
+if [ "$IS_AGY_TASK" = "true" ] && [ "\$TASK_REAPED" = "false" ]; then
   RETRY_COUNT=0
   MAX_RETRIES=3
   while [ \$CMD_EXIT -ne 0 ] && [ \$RETRY_COUNT -lt \$MAX_RETRIES ]; do
@@ -363,7 +404,8 @@ if [ "$KEEPALIVE" = "true" ]; then
       echo "💾 完整日志已保留在: $LOG_FILE"
       echo "🔄 随时可通过 'antiverse attach \"$TARGET_SESSION\"' 原地复活查看！"
       echo "======================================================================"
-      if command -v zellij >/dev/null 2>&1; then
+      # Tab mode: just close our own tab (exit), never kill the shared session
+      if [ "$AS_TAB" = "false" ] && command -v zellij >/dev/null 2>&1; then
         zellij --session "$TARGET_SESSION" action save-session 2>/dev/null || true
         sleep 1
         zellij kill-session "$TARGET_SESSION" 2>/dev/null || true
@@ -387,6 +429,7 @@ if [ "$KEEPALIVE" = "true" ]; then
       PROMPT_STR="[Antiverse] (正在查看中/保温已达限) 敲回车复活/输入命令 > "
     fi
 
+    printf '\r\033[K'
     if read -t "\$PROMPT_TIMEOUT" -r -p "\$PROMPT_STR" USER_INPUT; then
       if [ -z "\$USER_INPUT" ]; then
         if [ "$IS_AGY_TASK" = "true" ]; then
@@ -407,7 +450,7 @@ if [ "$KEEPALIVE" = "true" ]; then
         START_TIME=\$(date +%s)
       elif [ "\$USER_INPUT" = "exit" ] || [ "\$USER_INPUT" = "quit" ]; then
         echo "[Antiverse] 正在保存会话并转入 EXITED 休眠态..."
-        if command -v zellij >/dev/null 2>&1; then
+        if [ "$AS_TAB" = "false" ] && command -v zellij >/dev/null 2>&1; then
           zellij --session "$TARGET_SESSION" action save-session 2>/dev/null || true
           sleep 1
           zellij kill-session "$TARGET_SESSION" 2>/dev/null || true

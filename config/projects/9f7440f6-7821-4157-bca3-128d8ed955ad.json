@@ -1,0 +1,21 @@
+{
+  "id": "9f7440f6-7821-4157-bca3-128d8ed955ad",
+  "name": "swarm/swarm_board",
+  "projectResources": {},
+  "permissionGrants": {
+    "permissionGrants": {
+      "allow": [],
+      "deny": [
+        "mcp(colab/*)"
+      ]
+    },
+    "v2Migrated": true
+  },
+  "settings": {
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_TURBO"
+  },
+  "sidecar": {
+    "sidecarId": "swarm/swarm_board"
+  },
+  "updatedAt": "2026-11-19T08:44:05.647Z"
+}
