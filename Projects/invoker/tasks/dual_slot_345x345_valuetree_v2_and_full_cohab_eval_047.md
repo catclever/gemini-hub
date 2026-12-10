@@ -1,7 +1,7 @@
 ---
 id: dual_slot_345x345_valuetree_v2_and_full_cohab_eval_047
 title: 「读一遍书填满两个槽」Slot 3 345 句扩量适配、单槽验收与 345×345 双槽满血合居大考
-status: in_review
+status: completed
 priority: high
 tags:
 - slot2
@@ -44,3 +44,8 @@ session: conversation://91fe2af8-fad8-4f6c-801b-de88ee22bc14
 - 修改源码：`orrery/value_tree_invariance.py`、`orrery/tests/test_value_tree_invariance.py`（`25 passed in 7.50s`，待用户确认后 commit）。
 - 评测产物：`vault/sightings/value_tree_invariance_v2/`、`vault/sightings/slot2_slot3_cohab_345x345/`。
 - 知识沉淀：`~/.gemini/Projects/invoker/kb/dual_slot_345x345_one_pass_book_findings.md`。
+
+## 提交与交付记录
+- Git Commit: `6f66584` (`feat(orrery): support Cartridge #034 BookSoulLedger neutral_anchor & blind_base_replies in ValueTree invariance (#047)`)
+- 单测复用：`PYTHONDONTWRITEBYTECODE=1 .venv/bin/pytest -q -p no:cacheprovider -W error::RuntimeWarning orrery/tests/test_value_tree_invariance.py orrery/tests/test_architecture_dag.py` -> `25 passed in 7.50s`（0 warnings）
+- 后续架构优化移交 `#048`（Parallel Clean Readout + Runtime Dynamic Active-Only Orthogonalization）

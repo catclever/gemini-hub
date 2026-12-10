@@ -1,7 +1,7 @@
 ---
 id: run_ab_probe_validation_for_layer3_guardrails_007
 title: 'Run A/B Probe Validation: Baseline vs Layer 3 Guardrails & Policy Polish'
-status: active
+status: completed
 priority: high
 tags:
 - ab-test
@@ -35,3 +35,16 @@ session: conversation://ff1557f6-91c8-450a-a1cb-4e0e3f1d89bb
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 交付验收清单
+- [x] 在 PVE `/root/Projects/Duhem` 拉取 `e01f8b4` 并确认 `modal billing summary` 为 `Billed Cost: $0.00`
+- [x] 执行 `v1_stress_12` Treatment 批次（`probe_v1_stress_12_ds_l3_treatment`），12/12 完成且 `INFRA_FAULT=0`
+- [x] 修复 `duhem/forensics/trace_parser.py` `workflow`/`stage`/`heartbeat` 作用域去重并在 `tests/test_probes.py` 补测（`67 tests in 0.178s — OK`）
+- [x] 归档报告 `reports/2026-12_v1_stress_12_ab_validation.md`、更新 `README.md` 与知识库 `v1_stress_12_ab_validation.md` 并推送至 `catclever/Duhem`
+
+## 验证结论
+- **质量验收**：
+  - `python -m unittest discover -s tests -v` → **`Ran 67 tests in 0.178s — OK`**。
+  - `duhem-probes compare --suite v1_stress_12 runs/batches/swe_verified_48tasks_ds_s42 runs/batches/probe_v1_stress_12_ds_l3_treatment` → **`3/12 (25.0%) -> 5/12 (41.7%)`（`+16.7pp`）**，Token 遥测 **`12/12`（`8,079,518` total / `673,293.2` avg）**，`modal billing summary` → **`Billed Cost: $0.00`**（消耗 `$0.77` starter credits）。
+- **交付轨迹**：
+  - Commit SHA: `e2cd36a` (`docs,forensics: publish v1_stress_12 A/B validation report & deduplicate token scopes (#007)`)。

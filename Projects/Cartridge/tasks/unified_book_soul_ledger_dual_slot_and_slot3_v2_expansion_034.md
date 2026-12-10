@@ -1,7 +1,7 @@
 ---
 id: unified_book_soul_ledger_dual_slot_and_slot3_v2_expansion_034
 title: '「读一遍书填满两个槽」统一书魂母库协议与基于 #032 345 句母库派生 Slot 3 扩量包'
-status: in_review
+status: completed
 priority: high
 tags:
 - slot2
@@ -54,3 +54,7 @@ session: conversation://138e33e2-9d7b-46a2-92d8-08e1eac01e1d
 - **交付数据资产**：`pipeline/output/LittlePrince_book_soul_ledger_v2/` 与 `pipeline/output/LittlePrince_attitude_v2/`（含 `invoker_inputs/{positive_and_neutral.jsonl, negative_foils.jsonl, d_off_objective.jsonl, blind_base_replies.json}`）。
 - **知识库沉淀**：`kb/unified_book_soul_ledger_dual_slot_spec.md`。
 - **当前状态**：推进至 `in_review` 等待用户最终验收；已按生命周期规则保持 `dev` 子代理闲置留存至验收闭环。
+
+### 3. 验收闭环
+- 下游 `invoker`（`conversation://91fe2af8-fad8-4f6c-801b-de88ee22bc14`）已基于本任务产出的 345 句《小王子》双槽扩量包完成 `#049` / `#050` 全量双盲实测并结项（`#050` Commit `a68941e`）。
+- 用户确认验收通过，任务正式推进至 `completed`，闲置 `dev` 子代理已静默回收。

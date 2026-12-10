@@ -1,14 +1,14 @@
 ---
 id: action_library_and_realtime_3d_preview_011
 title: Stage 4A：接入通用动作库与免烘焙实时 3D 水彩预览出口
-status: backlog
+status: in_review
 priority: medium
 tags:
 - roadmap
 - stage-4a
 - animation
 - realtime-3d
-session: null
+session: conversation://98eb6dab-9429-4bf9-8b77-070f0ae860cf
 ---
 
 # Stage 4A：接入通用动作库与免烘焙实时 3D 水彩预览出口
@@ -28,3 +28,17 @@ session: null
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论（Stage 4A · #011 交付验收）
+- **质量与功能验证**：
+  - 动作导出：`.venv/bin/python -m actions.library` 退出码 `0`，生成 7 条无缝循环标准 52 骨动作（`idle_breathe`、`walk_casual`、`wave_hello`、`twirl_spin`、`chin_rest`、`sip_tea`、`sit_idle`）及 `assets/actions/actions_index.json`。
+  - 动作库与防穿模 IK 单测（复用 `dev` 实测）：`.venv/bin/python -m unittest Tests/test_actions_and_ik.py Tests/test_mannequins.py Tests/test_uv_baker.py -v` -> **22/22 passed (10.775s)**；`xiaoan_full` 与 `kaelina_curvy` 接触类动作（含 `chin_rest`、`sip_tea` 及深度穿模测试）修正后 `max_penetration_after_m <= 1e-4`。
+  - 3D 预览台与服务端合并后实测：`.venv/bin/python -m unittest Tests/test_preview3d.py Tests/test_web_player.py -v` -> **9/9 passed (1.038s)**；`node --check` 与实测 `.glb` 解析确认双体型 `52` 骨、`7/7` 挂点完整读取。
+- **交付产物**：`actions/{__init__,action_spec,importers,anti_penetration_ik,library}.py`、`assets/actions/`、`web/{gltf_loader,shaders3d,preview3d}.js`、`web/preview3d.{html,css}`、`server.py`（`/preview3d` 与 `.glb`/`.bvh`/`.vrma` MIME）、`web/index.html`（顶栏切换入口）、`Tests/{test_actions_and_ik,test_preview3d}.py`。
+
+- **修复日志（2026-12-10）**：修复 [preview3d.js](file:///Users/kael/Projects/zoetrope/web/preview3d.js#L756-L762) 拼接 `actions_index.json` 相对路径时遗漏 `/assets/actions/` 前缀导致 `GET /idle_breathe.json` 等动作文件 404 的问题；`node --check` 与 `.venv/bin/python -m unittest Tests/test_preview3d.py -v` **4/4 passed (0.514s)**。
+
+- **二次修复日志（2026-12-10）**：
+  - 依据真实 `.glb` 骨骼静息局部坐标重构 [library.py](file:///Users/kael/Projects/zoetrope/actions/library.py) 手臂 2-bone IK 与手掌/手指局部基向量（修正 `walk_casual` 矢状面自然摆臂、`sip_tea` 拇指朝上握杯手型与手指内卷符号）。
+  - 在 [anti_penetration_ik.py](file:///Users/kael/Projects/zoetrope/actions/anti_penetration_ik.py) 与 [preview3d.js](file:///Users/kael/Projects/zoetrope/web/preview3d.js) 同步升级为 **7 椭球碰撞体**（新增 `neck_throat`、`face_jaw_chin`）+ **8 指尖骨骼真实 FK 采样**，消除 `chin_rest` 面部穿模。
+  - 实测：`.venv/bin/python -m unittest Tests/test_actions_and_ik.py -v` **11/11 passed (2.857s)**；`node --check web/preview3d.js` 退出码 `0`；双体型 `chin_rest` 最小间隙 `+28mm / +31mm`、`sip_tea` `+54mm / +88mm`（`max_penetration_after_m = 0.0 m`）。

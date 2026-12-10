@@ -1,7 +1,7 @@
 ---
 id: chassis_gearbox_person_presets_registry_031
 title: 接入开箱 Gearbox 语法人称预设库（chassis/presets/ 与 play.py --gearbox_preset）
-status: backlog
+status: in_review
 priority: medium
 tags:
 - gearbox
@@ -9,7 +9,7 @@ tags:
 - presets
 - play-py
 - person
-session: null
+session: conversation://8fc0dba0-c7d1-4180-9a53-bea6888595e5
 ---
 
 # 接入开箱 Gearbox 语法人称预设库（`chassis/presets/` + `play.py --gearbox_preset`）
@@ -49,3 +49,23 @@ session: null
 - 关联 `Cartridge` 任务：`#029`（已合入纯格式 delta 与 `TurnProbeIsolationSpec`）、`#028`（Slot 3 `ValueTree` 共存，可独立推进互不阻塞）
 
 > 交接备注：本卡由 `invoker` `#040` 完结后为 `Cartridge` 侧创建，保持 `backlog` 与空 `session`，待后续 `Cartridge` 会话认领实施。
+
+## 实施记录与验证结论
+
+### 已落盘产物与变更文件
+- **机身预设资产 (`chassis/presets/`)**：
+  - 搬运并校验 4 档生产单离合权重及配置：`qwen3_8b_clutch_0p_format` (`pure_format_delta`, sha256 `b09a6577eb40236540f2adf521c58188e1840f30995f4f3e72281789c589e4a7`, `4,339,008` bytes)、`qwen3_8b_clutch_1p_embodied` (`pure_embodied_delta`, sha256 `27fb9f31e4c463fab623742a843049f54eaf64b43970e52efda5da438b93ae07`, `4,339,256` bytes)、`qwen3_8b_clutch_3p_narrator` (`pure_3p_narrator_delta`, sha256 `0873a02391095da9a86a0cb22929d905f1d81086b942c7e76c9a8d445b8fe690`, `4,339,248` bytes)、`qwen3_8b_clutch_2p_direct` (`pure_2p_direct_delta`, sha256 `5081bc8eda47c656742f4bbfe6150ad63d4a205ef892d99241fa0d777d7555b0`, `4,339,248` bytes)。
+  - 生成裁剪并更新路径映射的 [presets_manifest.json](chassis/presets/presets_manifest.json)，保持 `chassis/qwen3_8b_gearbox_v2_delta.safetensors` 默认指向不变。
+- **配置注册表 (`pipeline/config.yaml`)**：在 `chassis:` 下新增 `gearbox_presets_by_model.qwen3-8b` 映射。
+- **单离合运行时 (`pipeline/runtime/gearbox.py`, `pipeline/runtime/__init__.py`, `pipeline/backends/base.py`, `pipeline/backends/__init__.py`)**：
+  - 新增 `EMBODIED_CLUTCH_OBJECTIVE`、`DIALOGUE_1P_CLUTCH_OBJECTIVE`、`NARRATOR_3P_CLUTCH_OBJECTIVE`、`DIRECT_2P_CLUTCH_OBJECTIVE` 并合入 `LEGAL_CLUTCH_OBJECTIVES`（保留非法 `clutch_objective` 的 `ValueError` 拦截与 `P_prose` 单离合契约）；新增导出 `GEARBOX_PERSON_PRESETS`。
+- **预设解析、防冲突与热切换 (`pipeline/runtime/player.py`, `play.py`)**：
+  - 新增 `_resolve_chassis_gearbox_preset_path`（提取共享配置解析与模型 stem 匹配辅助函数）；
+  - `play.py` 新增 `--gearbox_preset`（`choices=["0p_format", "1p_embodied", "3p_narrator", "2p_direct"]`），支持独立启动并严格与 `--gearbox` 互斥；
+  - `CartridgePlayer` 新增 `gearbox_preset` 参数、`select_gearbox_preset`、REPL `/gearbox preset [name]` 与 `/gearbox_preset [name]` 单离合热切换（立即卸载旧权重并 `reset_gearbox_state()`），以及 `1p_*` 与高强度 Slot 3 ValueTree `ab7` 共存时的非侵入式警告提示。
+
+### 验证结论
+1. **质量与功能验证（单次合并后全量单测）**：
+   - 执行 `uv run --no-sync python -m unittest Tests/test_gearbox_v2.py -v` -> `Ran 18 tests in 0.782s` — `16 passed, 0 failed, 2 skipped`（`TestGearboxMLXParity` 2 项因沙盒无 Metal GPU 跳过）；新增 `TestGearboxPersonPresetsRegistry` 与 `TestGearboxPersonPresetsPlayerAndREPL` 全量通过（涵盖 4 档真机权重 SHA-256 与 `load_gearbox_v2_safetensors` 校验、`pipeline/config.yaml` 解析与错误拦截、`--gearbox` / `--gearbox_preset` 互斥、ValueTree `ab7` 警告及 REPL 热切换）。
+2. **交付与环境流向**：
+   - 本地工作区 `/Users/kael/workbench/Cartridge` 已完成 `_task_031` 草稿合并与清理（留待公主验收后提交/归档）。

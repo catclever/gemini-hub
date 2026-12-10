@@ -1,7 +1,7 @@
 ---
 id: explore_phase5_v5_pure_zgod_right_brain_099
 title: Phase 5 v5 纯 z_god 右脑核心深坑剖析与四项受控动力学探索（双速节拍 / 反停滞 / 球面多峰流 / 闭环防漂移）
-status: active
+status: completed
 priority: high
 tags:
 - phase5
@@ -73,3 +73,29 @@ session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
 ## 预期交付物
 1. `kb/` 探索报告：给出实验 1–4 的定量对比表（同文档推进 AUC、复读率、未见上下文生成 `z_chunk` 模长/流形贴合度、接入左脑后的 8 拍闭环可读例句）；
 2. 选出唯一胜出的 **Phase 5 v5 纯 `z_god` 右脑正式架构** 与单元测试，待 `#098` 1.6M 左脑封板后直接无缝联调上全量训练。
+
+---
+
+## 选定架构与四组受控实验结论摘要 (`Phase5V5RightBrain`)
+
+- **唯一胜出架构**: `DualRateMambaPlannerV5` (`Phase5V5RightBrain`, `model/phase5_v5_pure_zgod_right_brain_cuda.py`)
+  - **流形与白化底座**: `PureZGodWhitenerV5`（`d_z=1024`, 物理半径 `32.0`, 多域微拍 `PR=87.35`, CPU `float64` `Principal-128` 主子空间 `EVR=79.8%`；`#036` Item 4 反白化前先恢复白化单位 RMS，`#039` 投影回物理半径 `32.0` 超球面）。
+  - **实验 1（反停滞推进）**: 朴素单层余弦存在 `38.3%` 偷懒复读陷阱（同文含前序拍 `R@1 = 34.6%`）；引入 `AntiStagnationInfoNCELossV5`（同文前序已说拍硬负例 + `#076` 安全相对裕度）+ `spherical_tangent_advance`（球面切向推进 $\Delta_\perp z$）将含前序干扰同文 `R@1` 提升 **`+11.8 pp` (`34.6% -> 46.4%`)**，同文档推进 `AUC` 从 `#056` 的 `0.55` / 基线的 `0.632` 跃升至 **`0.740–0.749`**。
+  - **实验 2（双速状态机 + 8 维语义油量表）**: `DualRateMambaPlannerV5` + `Macro-Coverage Semantic Fuel Gauge` 将单速扁平模型的无限续写失控率从 **`22.2%` 压至 `0.1%`**，`beat_stop_f1` 提升 `+12.1 pp` (`0.632 -> 0.753`)，`turn_stop_f1` 达 **`0.851`**（`turn_sent_mae` `1.61 -> 0.34`），宏微观语义一致性从 `0.244` 跃升至 `0.630`，并在真实 50k `SimplexFlowBrocaV43` 上提升双轨同步 `BigramF1` (`0.648 -> 0.654`) 与 `OrderRet` (`0.747 -> 0.755`)。
+  - **实验 3（未见上下文球面多峰流 A/B）**: `ModeQuerySubspaceGeodesicHeadV5`（Arm 3：$S^{1023}$ 在轨黎曼测地线积分 + `Principal-128` 子空间先验锥 + $K=4$ 正交模态查询 + EMA WTA + `ProgressionEnergyScorerV5`）数学恒保投影前 **`pre_proj_wht_rms = 1.0000`**（对比欧氏 Arm 2 空腔收缩 `0.5732` 与线性桥 Arm 0 `0.0%` 漏斗命中），取得最高流形贴合度 **`Manifold-NN Cos = 0.778`**、`best_of_4_raw_cos = 0.604`，将左脑 `>=0.75` 容错漏斗命中率近乎翻倍（**`19.9%`** vs Arm 1 `11.4%`），并彻底打破 $S^{1023}$ 各向同性噪声模态坍缩（`K=4` 分支间余弦 **`0.780`** vs Arm 1 `0.993`，模态熵 `1.369/1.386`）。
+  - **实验 4（真实 50k 左脑 8 拍闭环与 `#039/#040` 验证）**:
+    - `KnowledgeSelectorV5` 零 `pos_emb` 随机打乱审计 (`32x3` 次)：`max_abs_diff = 1.19e-07`，打包 ID 完全一致率 **`100.0%`** (`#040`)；`FrozenKnowledgePool` 不可变设计杜绝 `#039` 自生成历史污染（负对照混入自生成拍导致 `DistinctBigram%` 退化 `-2.0 pp`、`EntityRecall` 下降 `5.5% -> 4.8%`）。
+    - `Scheduled Cavity Rollout (p=0.30)` + `P1(Left(z_hat))` 重编码回灌消除了纯 TF 模型在第 6–7 拍的长程往返一致性暴跌（`b6/b7 RT z_god = 0.777 / 0.767` vs 纯 TF `0.725 / 0.727`），实现 `100.0%` UTF-8 合法率、`99.5%` `NonStut`、`0.0%` `Runaway@8`，并在中文问答/对话上跑通自动 `<S>` 跨句切换与 `<STOP>` 自然收尾。
+    - 内置双格式 `load_frozen_simplex_broca_v43`，待 `#098` 1.6M `.safetensors` 封板后可直接零改代码无缝接入全量训练。
+
+## 验证结论
+
+1. **质量与功能验证 (Quality & Functional Verification)**:
+   - **离线单元测试（单次执行复用 `dev` 沙盒实测）**: `HF_HUB_OFFLINE=1 PYTHONPATH=. .venv/bin/python -m unittest tests/test_phase5_v5_pure_zgod_right_brain.py -v` -> **`5/5 PASSED in 0.513s` (`0 errors`)**（覆盖 `MPSafeLayerNorm`、`PureZGodWhitenerV5` `#036/#039` 几何还原、黎曼测地线 `exp/log` 往返与反停滞 InfoNCE、4 组生成头范数/子空间正交性/梯度、`KnowledgeSelectorV5` `#040` 置换不变性与 `#039` 防自毒化、以及 `.pt`/`.safetensors` 双格式左脑加载）。
+   - **真实四组受控动力学与 8 拍双脑闭环验证**: `HF_HUB_OFFLINE=1 PYTHONPATH=. .venv/bin/python evals/verify_phase5_v5_pure_zgod_right_brain.py --p1_ckpt checkpoints/p1_v3/charencoder_pt_v3_best --p4_ckpt checkpoints/p4_v43_50k/phase4_v43_v43_simplex_flow.pt` -> 全程零 NaN 完赛（`4585.3s`, `2,400` 训练链 / `10,400` 拍 + `400` 未见验证链 / `1,712` 拍 + `32` 条 8 拍真实左脑闭环样本）。
+   - **规范路径语法编译与并行隔离核验**: `.venv/bin/python -m py_compile model/phase5_v5_pure_zgod_right_brain_cuda.py evals/verify_phase5_v5_pure_zgod_right_brain.py tests/test_phase5_v5_pure_zgod_right_brain.py` -> `exit 0`；`git status --short` 确认零触碰 `model/phase4_v43_*`、`training/train_phase4_v43_*`、`training/core/*` 及后台 Colab `#098`。
+2. **交付与知识沉淀流向 (Delivery & Knowledge Trace)**:
+   - 新增工作区模块（待验收确认后可随时提交入库）：`model/phase5_v5_pure_zgod_right_brain_cuda.py`、`evals/verify_phase5_v5_pure_zgod_right_brain.py`、`tests/test_phase5_v5_pure_zgod_right_brain.py`。
+   - 知识库报告已归档并同步索引：`~/.gemini/Projects/HollyShit/kb/phase5_v5_pure_zgod_right_brain_exploration_099.md`。
+
+- **Git 交付凭证**: Commit `5a7194e` (`feat(phase5): add pure-z_god v5 right-brain exploration & DualRateMambaPlannerV5 architecture (#099)`), 已推送至 `origin/main` (`https://github.com/catclever/HollyShit.git`, `a701350..5a7194e`, 仅包含 3 个新增 `phase5_v5_*` 文件，零触碰 `phase4_v43_*` 与 `training/core/*`)。

@@ -26,3 +26,12 @@ Formal 1.6M Omni production training of Phase 4 v4.3 Pure-z_god Non-AR 8,000-D P
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 中途诊断与 v2 稳定化重启记录 (2026-12-10)
+- **v1 Step 25,000 异常熔断**：
+  - v1 在 `step 21,500 -> 26,000`（`lr=3.64e-4 -> 3.46e-4`）发生 8 层无 QK-Norm / 无界 AdaLN BF16 注意力 logit 六阶发散（`loss: 0.2606 -> 1.0260`, `ce_v: 0.1809 -> 0.7438`, `ce_t: 0.0001 -> 0.0640`），且误用 P0/P1 孤立单子句表 `chunked_mixed_omni.parquet`（无 `prompt` 与文档边界，`EntityRecall` 降至 `14.4%`）；已在 Step 26,000 立即停机止损，并将 v1 日志归档至 `archive_v1_diverged_step25k/`（`K=4` P1 重排器本身验证有效：`CharAcc 33.7% -> 35.2%`, `BigramF1 0.421 -> 0.459`, `RT 0.866 -> 0.894`, `Sem R@1 96.5% -> 97.6%`）。
+- **v2 修复落地 (`Commit a701350` -> `origin/main`)**：
+  1. `SimplexFlowBrocaV43(..., stabilize_bf16=True)`（默认 `False` 保持 `#097/#099` 100% 权重兼容）：新增 `StabilizedBidirBrocaBlock`（FP32 per-head QK-Norm + `0.5*tanh` 有界 AdaLN scale + `sigmoid` 残差门控 + `cond_norm/kv_norm`）与对数域 `log_softmax + logaddexp` 指针概率融合（消除 `clamp(1e-7)` 零梯度悬崖）。
+  2. 优化器与学习率：`lr=2.5e-4 -> 1.5e-5`（`warmup=2500`），`AdamW(betas=(0.9, 0.98), eps=1e-6)`，`l_ref_jitter_prob=0.10`，新增 `--first_eval_step 10000` 提前验收门禁与非有限 Loss 快速熔断。
+  3. 语料与实体窗口对齐：主语料切换至 8 领域有据配对语料 `omni_knowledge_corpus.jsonl`（589 MB，长 `target` 按句界无损切分为 `<=88` 字多轮段并携带 `prompt + prior_turns`，严格剔除 Val-1000）+ `20%` 去重 `corpus_planb_50k.jsonl`；训练端 `active_ids` 对齐评测端 `112 head + 80 tail` 窗口；修正 `K=4` `n_utf8_repairs` 仅统计胜出候选。
+  4. 单测闭环：`HF_HUB_OFFLINE=1 PYTHONPATH=. .venv/bin/python -m unittest tests.test_phase4_v43_simplex_flow tests.test_phase4_v43_utf8_and_prod tests.test_train_phase4_v43_simplex_1p6m tests.test_verify_phase4_v43_50k` -> **`18/18 PASSED` (`9.035s`)**。
