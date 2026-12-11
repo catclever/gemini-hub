@@ -1,7 +1,7 @@
 ---
 id: modular_3d_part_library_009
 title: Stage 2：构建标准挂点模块化 3D 发型与服饰部件库
-status: in_review
+status: completed
 priority: high
 tags:
 - roadmap
@@ -52,3 +52,21 @@ session: conversation://9e92b546-bfb3-4871-bd91-3d1c44ac016b
   - 正式模块：`parts/{__init__.py,part_spec.py,build_parts.py,assemble.py}`、`Tests/test_parts_library.py`（5 份草稿已合并清理）；
   - 资产与审查图：`assets/parts/part_spec.json`、`assets/parts/parts_index.json`、14 件独立 `.glb`、6 组拼装 `.glb`、`assets/parts/assembly_verification_report.json`、`assets/parts/parts_review_sheet.jpg`（`2048×2112`，`METAL_GPU` 渲染 `20.24s`）。
   - 当前状态：`in_review`（待用户视觉确认审查图后正式闭环并沉淀 KB）。
+
+### 复修验证补充（2026-12-11）
+- **针对用户视觉反馈的 3 项精修**：
+  1. **肩带贴合**：抽取共享辅助 `_add_surface_hugging_shoulder_straps`，以 5 束跨带向下 BVH 射线贴合真实锁骨/斜方肌表面（`top_fitted` 余量 `7.5mm`，`top_puff_sleeve` 宽肩片 `11.0mm`），消除肩带浮空；
+  2. **全发型零秃头**：重做 `_add_scalp_dome`（基于真实颅腔中心与内向 BVH 射线保底 `+7.5mm` 贴合至后枕发际线）+ 为双马尾/高马尾增加 14 束后脑勺收拢发片；
+  3. **双马尾比例**：收窄发圈（`r_tie=0.014m`）与双马尾摆幅（收窄约 60%，自然垂落至胸腰际）。
+- **复测实测证据**：
+  - Blender 5.0.1 + Metal GPU 矩阵重构建与渲染：`all_passed=True`，`parts=14/14`，`uv_overlaps=0 px`（`min_gutter=33px`），`clip_violations=0`（6/6 组合 `Clip(rest/pose)=0/0`），`METAL_GPU` 渲染 `parts_review_sheet.jpg` (`2048×2112`, `19.17s`)。
+  - 单元测试：`/Users/kael/Projects/zoetrope/.venv/bin/python -m unittest Tests.test_parts_library -v` → **6/6 PASSED (`OK`) in 0.011s**。
+  - 已通过 `merger` 合并至 [build_parts.py](file:///Users/kael/Projects/zoetrope/parts/build_parts.py)（备份于 `parts/build_parts.bak.py`）。
+
+### 披风×蓬蓬袖层间穿模修复与 BVH 互检补充（2026-12-11）
+- **新增外衣 vs 内搭层间三角网格碰撞门禁**：在 [assemble.py](file:///Users/kael/Projects/zoetrope/parts/assemble.py) 的 `_check_frame_penetration` 中新增 `BVHTree.FromPolygons(..., all_triangles=True)` 精确三角相交检测（`bvh_outer.overlap(bvh_inner)`），同时覆盖 Rest 与 Swing 姿态下的 `outerwear_cloak <-> top_puff_sleeve / top_fitted / bottom_*`。
+- **披风绕避蓬蓬袖与领口分离**：在 [build_parts.py](file:///Users/kael/Projects/zoetrope/parts/build_parts.py) 中重构 `outerwear_cloak` 为「锁骨内侧立领金扣（三维法线推开 + 横向锁定肩带内侧并转 Z 向抬升）+ 沿上臂蓬蓬袖胶囊包络后绕的背部褶皱斗篷」，使正面/3/4/背面/摆动测试中白色蓬蓬袖完整圆润无切割。
+- **终轮实测证据**：
+  - Blender 5.0.1 + Metal GPU 矩阵重构建与渲染：`all_passed=True`，`parts=14/14`，`uv_overlaps=0 px`（`min_gutter=33px`），`clip_violations=0`（6/6 组合皮肤穿模与层间三角重叠均为 **`0/0`**），`METAL_GPU` 渲染 `parts_review_sheet.jpg` (`2048×2112`, `17.45s`)。
+  - 单元测试：`/Users/kael/Projects/zoetrope/.venv/bin/python -m unittest Tests.test_parts_library -v` → **6/6 PASSED (`OK`) in 0.013s**。
+  - 正式文件已合并归位至 [build_parts.py](file:///Users/kael/Projects/zoetrope/parts/build_parts.py) 与 [assemble.py](file:///Users/kael/Projects/zoetrope/parts/assemble.py)（原文件已备份为 `.bak.py`，临时草稿已清理）。

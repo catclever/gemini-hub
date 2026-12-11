@@ -1,7 +1,7 @@
 ---
 id: action_library_and_realtime_3d_preview_011
 title: Stage 4A：接入通用动作库与免烘焙实时 3D 水彩预览出口
-status: in_review
+status: completed
 priority: medium
 tags:
 - roadmap
@@ -42,3 +42,8 @@ session: conversation://98eb6dab-9429-4bf9-8b77-070f0ae860cf
   - 依据真实 `.glb` 骨骼静息局部坐标重构 [library.py](file:///Users/kael/Projects/zoetrope/actions/library.py) 手臂 2-bone IK 与手掌/手指局部基向量（修正 `walk_casual` 矢状面自然摆臂、`sip_tea` 拇指朝上握杯手型与手指内卷符号）。
   - 在 [anti_penetration_ik.py](file:///Users/kael/Projects/zoetrope/actions/anti_penetration_ik.py) 与 [preview3d.js](file:///Users/kael/Projects/zoetrope/web/preview3d.js) 同步升级为 **7 椭球碰撞体**（新增 `neck_throat`、`face_jaw_chin`）+ **8 指尖骨骼真实 FK 采样**，消除 `chin_rest` 面部穿模。
   - 实测：`.venv/bin/python -m unittest Tests/test_actions_and_ik.py -v` **11/11 passed (2.857s)**；`node --check web/preview3d.js` 退出码 `0`；双体型 `chin_rest` 最小间隙 `+28mm / +31mm`、`sip_tea` `+54mm / +88mm`（`max_penetration_after_m = 0.0 m`）。
+
+- **三次精调日志（2026-12-10）**：
+  - `walk_casual`：重构为四相生物力学步态（足跟着地 -> 支撑中立 -> 蹬离 -> 摆动）+ 髋部内收与逐帧接地锁脚，消除悬空感。
+  - `chin_rest`：依据 `xiaoan_full.glb` / `kaelina_curvy.glb` 真实面颊/下颌顶点切片，将 `face_jaw_chin`、`head_cranium`、`neck_throat` 碰撞体与前端 `ANTI_PENETRATION_MARGIN_M` 收紧至 `5 mm`，实测手部指尖轻贴面颊 `3.5–6.0 mm` 且零穿透。
+  - 实测：`.venv/bin/python -m unittest Tests/test_actions_and_ik.py -v` **11/11 passed (4.816s)**；`node --check web/preview3d.js` 退出码 `0`。

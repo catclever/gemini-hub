@@ -1,13 +1,13 @@
 ---
 id: garment_state_transitions_and_layering_014
 title: 衣着状态变化原研：多部件分层穿脱、半褪变形与优先验证
-status: backlog
+status: completed
 priority: high
 tags:
 - research
 - paper-doll
 - xiaoan-handoff
-session: null
+session: conversation://9e92b546-bfb3-4871-bd91-3d1c44ac016b
 ---
 
 # 衣着状态变化原研：多部件分层穿脱、半褪变形与优先验证
@@ -30,3 +30,21 @@ Origin: Cross-project architecture design from xiaoan-tamagotchi V3 (companion a
 - 本任务的 `worn -> strap_slipped / half_off -> removed` 状态迁移同时覆盖 **Layer 1 贴身内衣 3D 薄壳部件**（如上装肩带滑落、胸衣/底裤半褪变形与完全脱除），与 `#013` 内衣战损/湿水半透正交叠加。
 
 - **动态解开 `body_occlusion_mask` 与内衬可见性**：当衣服/内衣切换至 `strap_slipped / half_off` 状态时，需同步放开原本被肩带或腰头覆盖区域的皮肤遮挡掩码（`body_occlusion_mask`），使底层 `Layer 0` 完整皮肤与伤痕自然露出，并确保翻折后的部件内衬不穿帮。
+
+### 架构实施要点（2026-12-11 确认）
+- **原研报告**：已归档至 `~/.gemini/Projects/zoetrope/design/2026-12-11_garment_state_transitions_and_soft_compression.md`，定型「物理/解剖引导 Shape Keys（`worn` / `half_off` / `compressed`）+ 100% UV 不变复用 + 分层独立 12-bit 无损 UV/Aux 灯筒」架构。
+- **核心模块**：
+  - `garments/{__init__.py,state_engine.py,bake_layered_reels.py}`：为 Stage 2 服饰注入 `state_half_off`（上衣滑肩、A字裙半褪、披风挂肘）与 `state_compressed`（泡泡袖受压贴臂），严格校验 `uv_sha256` 跨状态一致与 0 穿模；烘焙 16 帧待机呼吸循环的分层独立 12-bit 无损 `reel_uv.webp` + `reel_aux.webp` 与可涂鸦 `1024×1024` 画纸。
+  - `web/{layered.html,layered_player.js}` + `server.py` 路由支持：本机 `localhost:18090/layered.html` 分层纸娃娃 WebGL2 优先验证台（非预乘 Alpha + `NEAREST` + Seam-Aware 4-tap 滤波 + 实时逐层切换 `worn/half_off/compressed/removed` + 右侧画纸涂鸦跨状态同步跟随）。
+  - `Tests/test_garment_states.py`：单测覆盖 Shape Key UV 不变性、遮挡掩码收缩、12-bit 编码无损往返、分层灯筒清单与静态资源完整性。
+
+## 验证结论
+- **质量与功能验证（单次单测 + Blender 5.0 烘焙与目视实测）**：
+  - 单元测试：`/Users/kael/Projects/zoetrope/.venv/bin/python -m unittest Tests/test_garment_states_task_states_014.py -v` → **8/8 PASSED (`0.420s`, 0 errors, 0 failures)**；JS 语法检查 `node --check web/layered_player_task_states_014.js` 退出码 `0`。
+  - Shape Key UV 不变性与穿模校验（`assets/layered_reels/xiaoan_idle_layered/state_verification_report.json`）：`uv_invariant_all_passed=true`（`Basis` / `state_half_off` / `state_compressed` 跨状态 `uv_sha256` 100% 比特一致），`all_states_zero_clip=true`（4 件服饰全状态 0 穿模，`top_puff_sleeve` 软受压最大内收 `65.22mm`，最小余量 `+8.05mm`）。
+  - 16 帧分层 12-bit 无损 UV/Aux/Depth 灯筒烘焙：`garments/bake_layered_reels.py` 退出码 `0`（`205.73s`，已修复 Blender 5.0 相机空间负 Z 深度反转），4 态对比图 `state_comparison_sheet.jpg` 目视验证正面/半褪/受压/脱除四态遮挡与贴合正确。
+- **交付与产物路径**：
+  - 原研文档：`~/.gemini/Projects/zoetrope/design/2026-12-11_garment_state_transitions_and_soft_compression.md`
+  - 正式代码：`garments/{__init__.py,state_engine.py,bake_layered_reels.py}`、`web/{layered.html,layered_player.js}`、`Tests/test_garment_states.py`（6 份草稿已通过 `merger` 归位并清理）。
+  - 烘焙资产：`assets/layered_reels/xiaoan_idle_layered/`（`layered_reel.json`、9 组 `1280×1280` 12-bit 无损 WebP 三通道灯筒、5 套共享 `1024×1024` 画纸与 `512×512` Surface Map、`state_comparison_sheet.jpg`）。
+  - 当前状态：`in_review`（待用户确认后标记 `completed` 并沉淀知识库）。
