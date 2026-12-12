@@ -1,7 +1,7 @@
 ---
 id: colored_ink_outline_and_hair_specular_022
 title: 清透手绘着色器精修：彩色锁墨线、发丝天使光环与矢量线稿通道
-status: active
+status: in_review
 priority: high
 tags:
 - shader
@@ -21,3 +21,9 @@ session: conversation://b244d413-f925-4171-8680-a5a2b4349d01
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论（并入 #023 同步交付 · 待公主体验确认）
+- **质量与功能验证**：
+  - 在唯一共享着色器 `web/shaders.js` 中完成：① Albedo-tinted 彩色锁墨线（`computeColoredInkColor`, `u_coloredInk`，保留连续皮肤 `Part_ID 1/3/4/5` 归组防锯齿、禁用原始法线/AO Sobel、屏幕空间自适应线宽）；② `HAIR (matId=17)` 双层动态发丝天使光环（`computeHairSpecularHalo`, `u_hairHaloStrength`）；③ 屏幕空间水彩纸纹（`getScreenGrainUv`, `u_stageSize`）与可选矢量线稿通道预留（`u_lineartStrength` / Manifest v3 `lineart_atlas`）。
+  - 回归验证：`Tests/test_unified_workbench_023.py`（**12/12 passed, 0.414s**，严守 8-sampler 上限与 0 `TEXTURE8`）+ 实机浏览器 `http://127.0.0.1:18090/` 验收小安银发与公主灰紫发天使光环及彩色细墨线清晰生效、0 控制台错误。
+- **交付产物**：`web/{shaders.js,player.js,index.html}`、`Tests/test_unified_workbench_023.py`、知识库 `kb/zoetrope_unified_640p_workbench_and_face_roi_spec.md`。
