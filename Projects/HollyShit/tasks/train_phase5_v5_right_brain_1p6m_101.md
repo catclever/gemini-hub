@@ -25,3 +25,22 @@ session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+---
+
+## 阶段性构建与测试凭证（已推送 `origin/main`，正在启动 Colab 100k 训练）
+1. **质量与功能验证（单次执行复用 `dev` 沙盒实测）**:
+   - 离线联合单元测试：`HF_HUB_OFFLINE=1 PYTHONPATH=. .venv/bin/python -m unittest tests.test_phase5_v5_pure_zgod_right_brain tests.test_train_phase5_v5_right_brain -v` -> **`10/10 PASSED in 4.470s` (`0 errors`)**（覆盖有界 AdaLN `0.5*tanh` / Mamba `dt` BF16 AMP 反向、`turn_ends_at_last_sent` 截断掩码、`OmniHierarchicalChainSampler` Val-1000 去重与 `#039` 纯 Prompt KB 池、扁平有效行编码等价性 `< 1e-5`、真实 `#098` `phase4_v43_simplex_1p6m.safetensors` 加载与 `0.0` 白化坐标锁定、500 步断点续训及 `.safetensors` 往返加载）。
+   - 语法编译检查：`.venv/bin/python -m py_compile model/phase5_v5_pure_zgod_right_brain_cuda.py tests/test_phase5_v5_pure_zgod_right_brain.py training/train_phase5_v5_right_brain_cuda.py tests/test_train_phase5_v5_right_brain.py` -> `exit 0`。
+2. **Git 交付凭证**: Commit `8f16974` (`feat(phase5): add v5 1.6M 100k right-brain production trainer & BF16/loader hardening (#100, #101)`), 已推送至 `origin/main` (`6a125b8..8f16974`)。
+
+## Live 训练启动与断连排查记录 (2026-12-13)
+- **断连根因与零 rclone 改造**: 定位 Colab 容器内运行 `curl rclone.org | bash` / `rclone` 触发 ~50s 容器强杀；升级 PVE 驱动（`/root/pve_p5_v5_drive_manifest.py`、`vm_run_p5_v5_1p6m.py`、`pve_p5_v5_1p6m_driver.sh`），改为 PVE 解析/每 15 分钟自动刷新 `pydrive_token.json` + Colab VM 内纯 Python Google Drive v3 API（`403` 指数退避 + resumable 分块续传）。
+- **上线遥测 (`holly_p5_v5_1p6m`)**:
+  - 账户/实例：`catclever` | `gpu-l4-s-ass1a0-2jlz61kz90rxj`（NVIDIA L4, 22.03 GiB VRAM）| `Repo HEAD=8f16974` | `micro_bs=32 x grad_accum=4`
+  - 数据锁定：`omni_jsonl=1069131 | train_50k=48296 (chained_50k=20542) | val=1000 | dedup_removed=4820`
+  - 坐标对齐：`[WHITENER] Left-Brain coordinate lock OK (format=safetensors) | Principal-128 EVR=78.7% PR=71.94 ortho_err=1.33e-15`（`principal_basis_v5.pt` 已同步 Drive `169vqqtXFqqBNSj0Xxps2M4EOz5dehTCw`）
+  - 训练进展（持续运行 90 分钟无断连）：
+    - `step 1/100000`: `loss_total=62.5466 | micro_flow=33.3161 | macro_flow=32.4394 | beat_stop=0.9978 | turn_stop=0.7513 | sel=2.4160 | mode_ent=1.376`
+    - `step 300/100000`: `loss_total=14.8374 | micro_flow=6.6937 | macro_flow=6.4756 | beat_stop=0.7668 | turn_stop=0.5095 | sel=1.9534 | mode_ent=1.384`
+    - `step 400/100000`: `loss_total=13.8076 | micro_flow=6.1314 | macro_flow=5.8015 | beat_stop=0.6600 | turn_stop=0.4773 | sel=2.1684 | mode_ent=1.374 | lr=4.00e-05 | 0.08 steps/s (5011.4s)`

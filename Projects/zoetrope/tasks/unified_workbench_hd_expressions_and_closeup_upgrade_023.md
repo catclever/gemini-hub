@@ -86,3 +86,95 @@ session: conversation://b244d413-f925-4171-8680-a5a2b4349d01
     3. 小安半身特写「微笑 + 战损演示」（83 FPS）：单肩滑落 + 湿润透肉 + 胸口咬痕印章与 2D 微笑表情稳定共生；
     4. 小安半身特写「狐耳帽混搭」（118 FPS）：3D 女巫帽稳坐前额发际上方不压眉眼，2D 狐耳自然向两侧外折无穿模。
   - **预览台状态**：已遵照用户要求关闭 `18090` 预览服务，后台零残留进程；仓库已清理全部 `.bak.*` 文件。
+
+---
+
+### Phase 2.1 深度打磨交付：响应用户 4 项实机验收反馈
+
+针对用户实机体验后提出的 4 项精准反馈（体态与服装呆板、换装款式与画线缺失、狐耳与泡泡袖压扁失效、划痕拾取偏移且点上衣破在裙子上），完成全链路重塑与验收：
+
+1. **体态与服装立体化（保持自然 ~6.2 头身比，不放大成大头娃娃）**：
+   - 重建窄肩溜肩版 `xiaoan_full`（`mannequins/body_presets.json`、`mannequins/build_mannequins.py`：`UB=67.3cm`、`W=64.7cm`、`Hip=99.5cm`、`WHR=0.650`，`13,380` 顶点与 `uv_sha256` 100% 一致）及松弛 A-pose `idle_breathe`（`actions/library.py`）。
+   - 重塑 `parts/build_parts.py` + `garments/state_engine.py` + `garments/bake_layered_reels.py`：上衣收腰束入高腰裙、水滴灯笼袖、18 折立体百褶裙、正面包肩森林短斗篷、16 帧呼吸布料微摆；`u_celCleanMode` 严格限定仅作用于皮肤以恢复衣服 3D 折痕阴影。
+   - 生成并自动化映射全套 9 张手绘赛璐璐高清服饰画纸（`contracts/build_cel_wardrobe_sheets.py`），同步根治 Blender 5.0 macOS Metal `path_cache_get()` 启动 UAF 竞态（`baker/bake_action_reels.py` 注入 `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` 并记入公墓 `kb/graveyard/blender5_macos_metal_binary_archive_uaf_race.md`）。
+2. **多款式衣橱换装 + 舞台 60fps 衣服上直绘画线**：
+   - 将 `top_fitted`（修身束腰马甲衫）、`bottom_skirt_pleated_long`（学院百褶长裙）、`bottom_shorts`（修身花边短裤）增量烘入小安 640p 灯筒（`layer.variants`），Drawer 01 新增款式换装面板与 4 套 Oklab 配色主题。
+   - 舞台下方新增互斥工具栏 `#stage-tool-bar`（`互动观览 / 舞台画笔 / 指哪打哪划痕`），支持直接在主舞台衣服/皮肤上 60fps 拖拽画线（含 UV 跨岛防拉丝保护），并恢复衣橱模式下的 `#uv-guide-overlay`。
+3. **真·狐耳压扁与泡泡袖显著受压**：
+   - 新增 1024×1024 Straight-Alpha 2D 压扁飞机耳 `ears_2d_compressed.png` 与 2D 森林女巫帽 `headwear_witch_hat_2d.png`，修复 `ear_acc === "compressed"` 联动缺失并升级 `24×24` 软网格；强化 `top_puff_sleeve:compressed` 袖宽收缩 `>= 25%` 并提供 Drawer 01 一键快捷开关。
+4. **16-bit 深度指哪打哪划痕 + 逐层独立破损零串裙子**：
+   - 提取 CPU `depthImageData` 执行 16-bit Reverse-Z 最近深度拾取（杜绝背部披风劫持正面点击）+ 破口穿透（二次点击破口直达内衣/皮肤）；改为逐层/逐款式独立 `wardrobeLayerDamages` 纹理彻底消除点击上衣克隆破洞到短裙的问题；增强浅色衣物焦墨破口描边。
+
+#### ## 验证结论（Phase 2.1 Dual-Track 双轨验收）
+- **Track 1（自动化单测与烘焙门禁）**：
+  - 640p 重烘门禁：`xiaoan_full_body_idle_breathe`（`z=[3.7036, 4.4313]`, **`uv_ok=True, zero_clip=True`**）与 `xiaoan_bust_closeup_idle_breathe`（`z=[3.7436, 4.1975]`, **`uv_ok=True, zero_clip=True`**）双双达成零穿模与 UV 比特一致；`export_head_anchors.py` 导出自然比例 16 帧锚点（`scale=0.2650` / `0.6875`）。
+  - 单元测试汇总：**86 / 86 PASS（0 失败）**——前端 5 套 `41/41 OK`（`1.696s`，含新增 `Tests/test_workbench_phase21_fixes.py`）+ 后端 5 套 `45/45 OK`（含 `test_mannequins`, `test_actions_and_ik`, `test_garments_phase21`, `test_hybrid_2d_head`, `test_unified_hd_pipeline`）+ `node --check web/player.js` 通过。
+- **Track 2（端到端实时 WebGL2 浏览器四场景核验 & 现场修复）**：
+  - 在 `http://127.0.0.1:18090/`（1440×900，120 FPS，`console_errors=0`, `failed_requests=0`）完整验收 4 大场景：
+    1. 小安全身 640p 窄肩收腰百褶裙 + 自然 ~6.2 头身比例 PASS；
+    2. 多款式换装（修身束腰马甲衫 + 修身花边短裤 / 学院百褶长裙热切）PASS；
+    3. 舞台画笔在白衬衫上直接画线 + 指哪打哪点击白衬衫仅在 `上衣` UV `(0.26, 0.61)` 出现利刃划口且裙子零串层克隆 PASS；
+    4. 半身特写 640p 戴 2D 女巫帽 + 披肩短斗篷 + 狐耳压扁 + 泡泡袖受压——实测发现并立即修复 Pass 5 `gl.depthMask(false)` 跨帧阻断清深度缓存 Bug，硬刷新复测 120 FPS 全身躯干/斗篷/压扁狐耳/女巫帽完整显示 PASS。
+  - **知识库沉淀**：`kb/zoetrope_phase21_tailored_wardrobe_and_depth_interaction_spec.md`、`kb/graveyard/blender5_macos_metal_binary_archive_uaf_race.md`；临时核验预览台 `18090` 已关闭待用户指令随时拉起。
+
+---
+
+### Phase 2.2 交付（Stage 1 + Stage 2 合并波次）：真人比例回归、真实胸型 A+B+C、三层帽发夹心、MRT 层间接触阴影与纯净「指哪打哪」划痕
+
+1. **Stage 1 V1.2 真人比例回归 & 纯净「指哪打哪」划痕整合**：
+   - 将 `xiaoan_full` 无损恢复为 Stage 1 V1.2 真人比例（`H=1.6044m, Bust=87.1cm, UB=71.1cm (+16.0cm), W=68.2cm, Hip=99.1cm`，`13,380` 顶点与 `uv_sha256` 100% 一致），保留松弛 A-pose、收腰 18 折百褶、多款式衣橱与 2D 精绘头模。
+   - 精简抽屉 03 划痕面板，隐藏旧版手动目标层下拉与区域按钮（`#vs-legacy-manual-controls`），全站统一为唯一的 **`⚔️ 指哪打哪划痕`**（16-bit Reverse-Z 深度拾取 + 破口穿透 + 逐层独立破损隔离）。
+2. **真实立体胸型 A + B + C 全套实装（覆盖纯素体、内衣、紧身/宽松外衣、半褪与战损透肉）**：
+   - **方案 A**：`web/shaders.js` 新增 `u_realisticSkinVolume`（默认 ON），按 `Part_ID` 分区——脸颈维持洁净平涂无缝接 2D 头，躯干胸部恢复 Cycles 真 3D AO（暖桃红暗部）、平滑解剖缠绕漫反射、暖色 3S 次表面散射带与柔和上斜坡高光（零皮肤 Sobel、严守 8 纹理单元）。
+   - **方案 B**：`garments/hd_sheets.py` 升级为 `.glb` 3D 三角面 UV 精准投影绘制 2048px 解剖光影素体画纸 + 512px `surface_map`（小安 & 公主双角色同步升级，眼眶零暗色渗漏）。
+   - **方案 C**：`parts/build_parts.py` + `garments/bake_layered_reels.py` + `contracts/build_cel_wardrobe_sheets.py` 为内衣/吊带/马甲/泡泡袖注入下胸缘托举轮廓、温和胸谷起伏、加宽披肩前领口、清除压缩上衣灰斑，并加入 16 帧循环无缝的呼吸胸型微动（全状态 `0/0` 穿模）。
+3. **三层帽发夹心投影 & MRT 层间深度接触阴影**：
+   - 将 2D 女巫帽无损拆分为 `headwear_witch_hat_back_2d.png`（后帽檐）、`headwear_witch_hat_shadow_2d.png`（曲面柔影）与 `headwear_witch_hat_front_2d.png`（前冠），并在 `web/head2d.js` / `web/shaders.js` 新增 `u_hatCrownCompress` 发冠压服与 8-Pass 夹心渲染顺序。
+   - `this.layerFbo` 升级 MRT `COLOR_ATTACHMENT1`（`layerMetaTex`），在最终合成 Pass（严格 2 纹理单元）执行 8 方向深度差邻域采样，为领口/裙腰/披肩/肩带/袜口自动投下柔和层间接触阴影（`#contact-shadow-toggle`，默认 ON）。
+
+#### ## 验证结论（Phase 2.2 Dual-Track 双轨验收）
+- **Track 1（烘焙门禁 & 全量单测）**：
+  - 640p 双机位单波次重烘双双一次通过：`xiaoan_full_body_idle_breathe`（`z=[3.7044, 4.4301]`, **`uv_ok=True, zero_clip=True`**）与 `xiaoan_bust_closeup_idle_breathe`（`z=[3.7436, 4.1965]`, **`uv_ok=True, zero_clip=True`**）；自然 16 帧锚点导出完成（`scale=0.2650 / 0.6875`）。
+  - 全量单测 **101 / 101 PASS（0 失败）**：前端 6 套 `48/48 OK`（`1.701s`，含新增 `Tests/test_workbench_phase22.py`）+ 后端 6 套 `53/53 OK`（含新增 `Tests/test_phase22_bust_and_hat_sandwich.py` 及修复 `test_garments_phase21.py` 规范目录读取后的 `11/11 OK`）。
+- **Track 2（端到端实时 WebGL2 三场景核验）**：
+  - `http://127.0.0.1:18090/`（1440×900，**120 FPS**，`console_errors=0`, `failed_requests=0`）：
+    1. 全身 640p V1.2 真人比例 + 精简纯指哪打哪抽屉 + 点白衬衫仅破 `上衣` UV `(0.22, 0.66)` 且短裙零串层 PASS；
+    2. 半身特写 640p 独立内衣 & 裸露纯素体下，真实胸型 A+B+C 锁骨/胸谷/下胸柔影与柔光表现自然立体、脸颈零接缝无烟熏 PASS；
+    3. 半身特写 640p 戴 2D 女巫帽 + 包肩短斗篷下，三层帽发夹心（刘海自然穿出帽口 + 曲面帽檐投影 + 发冠压服 + 压扁狐耳）与 MRT 层间接触阴影 120 FPS 完整稳定 PASS。
+  - **知识库 & 预览台**：已沉淀 `kb/zoetrope_phase22_realistic_bust_hat_sandwich_and_contact_shadow_spec.md`；临时核验服务 `18090` 已停机。
+
+---
+
+### Phase 2.3 终极打磨交付：零吊带穿模、零颈部绿角、戴帽 100% 真塞发、`1:6.5` 头身比、纯净 4 灯筒控制台、款式热切修复与指哪湿哪局部水渍
+
+1. **彻底消除 `inner_top` 穿模与颈部绿色肩带角**：
+   - 修正 `garments/state_engine.py` `_deform_puff_sleeve_compressed` 仅对真实袖子顶点收缩（通过 `_measure_torso_outer_x_by_z` 严格隔离胸壁，胸侧受压余量锁定 `>= 10.8mm`），在 `parts/build_parts.py` 中重构四层同心壳层余量（`underwear_bralette +4.4mm` → `inner_top_camisole +5.2..5.6mm` 纤细肩带收于衬衫下 → `top_puff_sleeve +12.0mm` 并下移薄化肩带贴合肩峰 → `outerwear_cloak >= 18mm` 领口包裹），增量补烘小安全身与半身特写四层达成 **`uv_ok=True, zero_clip=True`**。
+2. **戴帽 100% 真·塞发（`hair_front_hat_tucked.png` & `hair_back_hat_tucked.png`）**：
+   - `contracts/build_cel_wardrobe_sheets.py` 沿帽檐曲线生成精确 Straight-Alpha 塞发贴图（帽冠上方露发像素从 `30,652 px` 降至 `72 px`，下降 `99.76%`）；`web/head2d.js` 与 `web/player.js` 在戴帽时自动热切为塞发版（且关闭冗余顶点挤压，零畸变）。
+3. **校准回 `1 : 6.5` 初始头身比 + 实时头身比滑条（`5.5 ~ 7.5`）**：
+   - `garments/export_head_anchors.py` 将默认锚点校准回 `1 : 6.47 ~ 6.5` 头身（`full_body=0.2140`、`bust_closeup=0.5736`），并对 `face_base.png` 下巴以下颈底做幂等 `1.14×` 柔展消除衔接阶差；抽屉 02 新增 **`#head-ratio-slider`（`5.5–7.5 头身`，默认 `6.5`）** 及 `window.ZoetropeStage.setHeadBodyRatio(ratio)`。
+4. **控制台清理旧模型 + 修复多款式换装切换 Bug**：
+   - `assets/reels/reels_index.json` 与 `assets/layered_reels/layered_reels_index.json` 彻底移除全部 7 套旧单层及 2 套 288p 演示灯筒，仅留 4 套正式 640p 多层衣橱灯筒（`bake_layered_reels.py --register-index` 同步屏蔽旧演示回灌，前端 `isProduction640ReelEntry` 严格过滤）。
+   - 修复 `web/player.js` `normalizePackSpecs` / `setLayerVariant` 对 `variants[].id` 与对象式 `sheet: {albedo, surf}` 的覆盖解析与跨款式状态自动复位 `"worn"`，并在 `bake_layered_reels.py` 双写 `id` + `variant_id`。
+5. **消除干燥内衣/布料误放光 + 「💧 局部水渍」接入指哪打哪**：
+   - 将全部 11 张棉质/蕾丝衣物 `surface_map` 统一修正为哑光棉布（`R=48` `FABRIC_COTTON`, `A=0` 零自发光），并在 `web/shaders.js` 中仅允许真正宝石/符文材质（`matId > 52.5`）发射 `surfGlow`，大幅压低干燥衣物反光同时拉高局部湿润透肤与水光对比。
+   - 在 **`⚔️ 指哪打哪`** 工具栏与抽屉 03 集成 **`💧 局部水渍（指哪湿哪）`**（直接写入 `TEXTURE7` `G=255, R=0, B=0`，点哪湿哪不破洞，裸肤留水珠光泽）。
+
+#### ## 验证结论（Phase 2.3 Dual-Track 双轨验收）
+- **Track 1（增量烘焙 & 自动化单测）**：
+  - 增量 4 层烘焙（`underwear_top,inner_top,top,outerwear`）双机位一次通过：`xiaoan_full_body_idle_breathe`（`325.4s`, `uv_ok=True, zero_clip=True`）与 `xiaoan_bust_closeup_idle_breathe`（`337.86s`, `uv_ok=True, zero_clip=True`）；16 帧 `1:6.5` 锚点导出完成。
+  - 自动化单测 **117 / 117 PASS（0 失败）**：前端 7 套合入后复测 **`60 / 60 OK`**（`2.183s`，含新增 `Tests/test_workbench_phase23.py`）+ 后端 6 套 **`57 / 57 OK`**（`17.933s`，含新增 `Tests/test_phase23_polish.py`）。
+- **Track 2（端到端实时 WebGL2 终极四场景核验）**：
+  - `http://127.0.0.1:18090/`（1440×900，**120 FPS**，`console_errors=0`, `failed_requests=0/50`）：
+    1. 控制台仅显示 4 套正式 640p 灯筒，默认 `6.5 头身` 且实时滑条 `6.5 ↔ 7.0` 丝滑无错 PASS；
+    2. 全身 640p 热切 `修身束腰马甲衫` + `修身花边短裤` / `学院百褶长裙` 实时正确渲染 PASS；
+    3. 半身特写 `独立内衣` 干燥时纯哑光零放光，点击 `💧 局部水渍` 在 `独立内衣·上` UV `(0.17, 0.70)` 精准晕开不破洞局部水渍 PASS；
+    4. 半身特写 `完整日常` + `🎩 戴女巫帽` + `🧥 披肩短斗篷` 下：**0 处帽顶露白发、0 处吊带竖条纹穿模、0 处颈根绿色肩带角**，120 FPS 清晰稳定 PASS。
+  - 临时核验预览台 `18090` 已停机；双域饰品挂点体系已另建 `backlog` 卡片 **`#027` (`dual_domain_accessory_rigging_027`)**。
+
+- **补充热修（移除颈部默认绿色项圈条）**：确认脖子上那条横向绿痕为旧 3D `neckwear`（`颈饰·祖母绿丝带项圈`）默认开启并与披肩/2D 脖颈微穿插所致；已在 [player.js](file:///Users/kael/Projects/zoetrope/web/player.js)、[character_profiles.py](file:///Users/kael/Projects/zoetrope/garments/character_profiles.py) 与小安双机位 `layered_reel.json` 中将 `neckwear` 默认设为 `"removed"`（`#027` 迁移至 2D 语义挂点前默认保持纯净脖颈），复测 `Tests/test_workbench_phase23.py Tests/test_phase23_polish.py` **22/22 PASS**（`1.618s`），并重新拉起 `http://127.0.0.1:18090/` 供用户验收。
+
+- **补充热修（修复脖颈肤色断层与偏红暗影）**：
+  - 排查并定位三处肤色阶差：① `web/shaders.js` 中 `u_realisticSkinVolume` 对 `partId == 3`（从下颈/喉部延续至胸部）二次叠加了偏深砖红的 `warmSkinShadow = vec3(0.87, 0.67, 0.63)`，导致下颈相对 2D 颈骤降成深橘褐；② 缺失 `headCutY` 以下从头颈平涂到锁骨/胸型立体光影的平滑过渡带；③ `face_base.png` 下巴下方鲑鱼红阴影过重且下方突然转浅造成横向色带分割。
+  - 修复：[shaders.js](file:///Users/kael/Projects/zoetrope/web/shaders.js) 中改用单次柔和暖桃色阴影 `vec3(0.95, 0.80, 0.77)`、正面受光保持中性 `vec3(1.0)`、并沿 `u_head2dCutParams` 添加颈-锁骨垂直平滑过渡桥（`bustVolumeBlend`）；[build_cel_wardrobe_sheets.py](file:///Users/kael/Projects/zoetrope/contracts/build_cel_wardrobe_sheets.py) 幂等柔化 `face_base.png` 下巴阴影过渡；[test_workbench_phase22.py](file:///Users/kael/Projects/zoetrope/Tests/test_workbench_phase22.py) 同步更新校验常量。
+  - 验证：4 套核心回归单测 `36/36 PASS`（`2.008s`），`18090` 实机 WebGL2 120 FPS 无项圈常态与戴帽+披肩态脖颈肤色平滑自然、`console_errors=0`。

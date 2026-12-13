@@ -24,3 +24,5 @@ session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
 
 ## 验证结论
 - [x] 核心逻辑已实现并通过验证
+
+- **Git 交付凭证**: Commit `8f16974` (`feat(phase5): add v5 1.6M 100k right-brain production trainer & BF16/loader hardening (#100, #101)`), 已推送至 `origin/main` (`6a125b8..8f16974`)。
