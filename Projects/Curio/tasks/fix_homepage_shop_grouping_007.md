@@ -1,7 +1,7 @@
 ---
 id: fix_homepage_shop_grouping_007
 title: 修复 1688 首页与搜索页被误归入厂家分组的 Bug
-status: in_review
+status: completed
 priority: high
 tags:
 - bugfix

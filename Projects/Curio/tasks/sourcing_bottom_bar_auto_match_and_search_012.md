@@ -1,7 +1,7 @@
 ---
 id: sourcing_bottom_bar_auto_match_and_search_012
 title: 工作台条移至底部、移除激活逻辑改为全库自动匹配、标准页改为搜索优先+可选分组
-status: in_review
+status: completed
 priority: high
 tags:
 - sourcing
@@ -31,3 +31,5 @@ session: conversation://1e05ddcb-a5b8-43c1-9e44-1ade4adb6338
 - **交付与环境流向**：变更位于 `/Users/kael/Projects/Curio`，正在打包 Release `dist/Curio.app` 并重启应用供用户验机。
 
 - **Release 打包与重启**：`bash scripts/build_app.sh` 构建通过（`58.38s`，Non-Sandbox ad-hoc 验签通过），已优雅退出旧进程并重启新版 `/Users/kael/Projects/Curio/dist/Curio.app`。
+
+- **最终交付提交**：已合入 `main` 分支，Commit SHA `465de06`（`feat(sourcing): implement cross-domain sourcing standards, 1688 SKU DOM injection, and bottom status bar`），用户确认收尾。

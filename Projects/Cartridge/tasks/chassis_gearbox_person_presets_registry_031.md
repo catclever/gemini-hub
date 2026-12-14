@@ -1,7 +1,7 @@
 ---
 id: chassis_gearbox_person_presets_registry_031
 title: 接入开箱 Gearbox 语法人称预设库（chassis/presets/ 与 play.py --gearbox_preset）
-status: in_review
+status: completed
 priority: medium
 tags:
 - gearbox
@@ -69,3 +69,13 @@ session: conversation://8fc0dba0-c7d1-4180-9a53-bea6888595e5
    - 执行 `uv run --no-sync python -m unittest Tests/test_gearbox_v2.py -v` -> `Ran 18 tests in 0.782s` — `16 passed, 0 failed, 2 skipped`（`TestGearboxMLXParity` 2 项因沙盒无 Metal GPU 跳过）；新增 `TestGearboxPersonPresetsRegistry` 与 `TestGearboxPersonPresetsPlayerAndREPL` 全量通过（涵盖 4 档真机权重 SHA-256 与 `load_gearbox_v2_safetensors` 校验、`pipeline/config.yaml` 解析与错误拦截、`--gearbox` / `--gearbox_preset` 互斥、ValueTree `ab7` 警告及 REPL 热切换）。
 2. **交付与环境流向**：
    - 本地工作区 `/Users/kael/workbench/Cartridge` 已完成 `_task_031` 草稿合并与清理（留待公主验收后提交/归档）。
+
+### 宿主 Metal GPU 与真机补充验证（2026-12-14）
+- **MLX Parity 单测（宿主 Metal GPU）**：`uv run --no-sync python -m unittest Tests.test_gearbox_v2.TestGearboxMLXParity -v` -> `Ran 2 tests in 1.253s — OK`（补齐此前沙盒无 Metal 跳过的 2 项）。
+- **Player 双后端单测（宿主 Metal GPU）**：`uv run --no-sync python -m unittest Tests/test_player_v2.py -v` -> `Ran 5 tests in 3.639s — OK`。
+- **真机 `Qwen/Qwen3-8B`（MLX 8-bit）4 档预设热切换 Smoke**：
+  - 独立初始化 `CartridgePlayer(backend='mlx', precision='8bit', gearbox_preset='0p_format')` 成功自动解析本地 HF 缓存 `Qwen/Qwen3-8B` 并完成 4 档热切换（`fade_hooks=False`）：
+    - `0p_format` (`pure_format_delta`)：科普问句门控短路 `active=False, g=0.000`，纯散文直答；
+    - `1p_embodied` (`pure_embodied_delta`)：情景续写 `active=True, g=0.847`；
+    - `3p_narrator` (`pure_3p_narrator_delta`)：第三人称叙事 `active=True, g=0.366`（锚定“他”）；
+    - `2p_direct` (`pure_2p_direct_delta`)：平权第二人称对话 `active=True, g=0.775`。

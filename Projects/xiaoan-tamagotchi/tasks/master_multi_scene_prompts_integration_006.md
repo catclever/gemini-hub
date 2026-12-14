@@ -1,7 +1,7 @@
 ---
 id: master_multi_scene_prompts_integration_006
 title: 将共用底座与多场景提示词(1/2/4)接入主小安引擎与调教控制台
-status: in_review
+status: completed
 priority: high
 tags:
 - xiaoan-v3

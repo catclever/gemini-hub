@@ -1,7 +1,7 @@
 ---
 id: curator_ui_and_app_bundle_005
 title: 'Task 4: 实现 Curio 原生主界面、轻量画廊与 Curio.app 打包'
-status: in_review
+status: completed
 priority: high
 tags:
 - phase1

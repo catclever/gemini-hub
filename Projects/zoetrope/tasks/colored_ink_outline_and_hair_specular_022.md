@@ -1,7 +1,7 @@
 ---
 id: colored_ink_outline_and_hair_specular_022
 title: 清透手绘着色器精修：彩色锁墨线、发丝天使光环与矢量线稿通道
-status: in_review
+status: completed
 priority: high
 tags:
 - shader

@@ -1,7 +1,7 @@
 ---
 id: unified_workbench_hd_expressions_and_closeup_upgrade_023
 title: 主工作台深度整合（合入2D动态表情）与 640p 高清精绘五官/双角色升级
-status: in_review
+status: completed
 priority: high
 tags:
 - ui-unification
@@ -178,3 +178,75 @@ session: conversation://b244d413-f925-4171-8680-a5a2b4349d01
   - 排查并定位三处肤色阶差：① `web/shaders.js` 中 `u_realisticSkinVolume` 对 `partId == 3`（从下颈/喉部延续至胸部）二次叠加了偏深砖红的 `warmSkinShadow = vec3(0.87, 0.67, 0.63)`，导致下颈相对 2D 颈骤降成深橘褐；② 缺失 `headCutY` 以下从头颈平涂到锁骨/胸型立体光影的平滑过渡带；③ `face_base.png` 下巴下方鲑鱼红阴影过重且下方突然转浅造成横向色带分割。
   - 修复：[shaders.js](file:///Users/kael/Projects/zoetrope/web/shaders.js) 中改用单次柔和暖桃色阴影 `vec3(0.95, 0.80, 0.77)`、正面受光保持中性 `vec3(1.0)`、并沿 `u_head2dCutParams` 添加颈-锁骨垂直平滑过渡桥（`bustVolumeBlend`）；[build_cel_wardrobe_sheets.py](file:///Users/kael/Projects/zoetrope/contracts/build_cel_wardrobe_sheets.py) 幂等柔化 `face_base.png` 下巴阴影过渡；[test_workbench_phase22.py](file:///Users/kael/Projects/zoetrope/Tests/test_workbench_phase22.py) 同步更新校验常量。
   - 验证：4 套核心回归单测 `36/36 PASS`（`2.008s`），`18090` 实机 WebGL2 120 FPS 无项圈常态与戴帽+披肩态脖颈肤色平滑自然、`console_errors=0`。
+
+- **补充热修（脖颈轮廓台阶 & 披肩喉扣蝴蝶结恢复 & 肩部擦边消除）**：
+  - [contracts/build_cel_wardrobe_sheets.py](file:///Users/kael/Projects/zoetrope/contracts/build_cel_wardrobe_sheets.py) 幂等展宽 `face_base.png` 颈底对接斜方肌并淡出底层描边，[garments/export_head_anchors.py](file:///Users/kael/Projects/zoetrope/garments/export_head_anchors.py) 微调 `head_cut_y`（`0.5503` / `0.2197`），[web/shaders.js](file:///Users/kael/Projects/zoetrope/web/shaders.js) 在 `headCut` 衔接带内抑制 3D 颈裁切边锁墨（彻底消除左右台阶角）。
+  - [parts/build_parts.py](file:///Users/kael/Projects/zoetrope/parts/build_parts.py) 删除悬空小圆球，重构 `_build_outerwear_cloak` 在喉部蝴蝶结区闭合（`phi_gap = 4.5°->6.5°`）并在其下平滑 A 字敞开，同时将肩臂防穿模胶囊余量提升至 `+0.042 * scale_h` 彻底消除肩部擦边隙缝；已增量补烘双机位 `outerwear`（`uv_ok=True, zero_clip=True, time=86.75s`）。
+  - 验证：4 套回归单测 `36/36 PASS`（`2.305s`），`18090` 实机 WebGL2 `120 FPS`（`console_errors=0`, `0/50` 请求失败）核验常态裸颈与戴帽披肩态通过。
+
+### 斗篷结构回滚记录（Capelet Rollback to Pre-Throat-Closure Version）
+- **变更文件**：`parts/build_parts.py` 中 `_build_outerwear_cloak` 按备份精确回滚至前一版本（保留宽 V 领口 `phi_g = 22..30°` / `phi_gap = 26..44°` 与金色胸扣造型），同时**完整保留**已验证通过的颈部肤色平滑过渡（`web/shaders.js`、`contracts/build_cel_wardrobe_sheets.py`、`assets/heads_2d/xiaoan/face_base.png`、`garments/export_head_anchors.py`）以及默认隐藏绿色颈饰项圈（`neckwear: removed`）等其余修复。
+- **增量重烘验证**：仅对 `outerwear` 层执行主机 Metal GPU 增量重烘（`garments/bake_layered_reels.py --character xiaoan --camera {bust_closeup,full_body} --action idle_breathe --only-layers outerwear --register-index`），全部完成（`xiaoan_full_body_idle_breathe` 输出 `uv_ok=True, zero_clip=True, time=84.21s`，两机位总耗时 `2m55s`）。
+- **单测与实机验收**：
+  - 单测 `.venv/bin/python -m unittest Tests/test_garments_phase21.py Tests/test_phase22_bust_and_hat_sandwich.py Tests/test_phase23_polish.py -v` **29/29 通过**（`2.305s`）。
+  - Playwright WebGL2 实机硬刷新 `http://127.0.0.1:18090/` 验证：`0` console errors、`0 / 50` network failures、`114–120 FPS (12 FPS)`，实机截图 `final_step_44.png` 确认回滚后的宽 V 领斗篷与顺滑颈部、零绿色颈饰线共存正常。
+
+### Live2D 级头颈拆层蒙皮与 2.5D 视差微转头升级（Phase 2.3 Neck-Sway Polish）
+- **根因消除**：根治了 2D 头模刚体旋转导致的脖子根部「跷跷板打滑」及边缘扫过 3D 颈窝 AO 导致的发暗感，并将纯 2D 钟摆歪头升级为自然 2.5D 立体微转头（零 Blender 3D 重烘、严守 `HEAD_2D_SPRITE_FRAG_SRC` `1 sampler2D` 预算）。
+- **核心变更**：
+  - `contracts/build_cel_wardrobe_sheets.py`：新增通用幂等拆层 `split_head_and_neck_layers()`（CLI `--split-head-neck`），沿弧形下颌线将 `face_base.png` 自动拆分为 `face_head.png` 与向上延伸 `+44px` 无描边颈柱的 `neck_base.png`（中性姿合成误差 `RGB MAE = 0.042/255`，原 `face_base.png` 完整保留作回退），并在 `assets/heads_2d/xiaoan/head_2d_spec.json` 写入 `layers.neck_base`、`layers.face_head` 与 `anchors.skull_pivot = [0.49902, 0.72805]`。
+  - `garments/export_head_anchors.py`：新增 `smooth_and_extract_head_pose_2d()` 对 16 帧循环锚点做 2-pass 周期平滑（收尾无缝衔接），将夸张的 `±5.2°` 钟摆滚转角阻尼收敛至自然幅度（`[-1.81°..+1.78°]`），并新增 `head_yaw` / `head_pitch` 导出至全部 4 条 640p 正式灯筒（耗时 `1.03s`）。
+  - `web/shaders.js` + `web/head2d.js` + `web/player.js`：在 `HEAD_2D_SPRITE_VERT_SRC` 新增 `u_neckRigParams` 与 `u_parallaxParams`，实现 `neck_base` 锁骨根部 `0%` 焊死 + 上端颈椎 `35%` 柔和弯曲（含未拆层旧包的 `mode=2.0` 兼容衰减），`face_head` 绕颅底枢轴 `skull_pivot` 转动；Pass 2a 优先绘制 `neck_base`，并与五官 Canvas2D 及前后发/兽耳/巫师帽联动输出反向 2.5D 视差与近大远小透视。
+- **验证结论**：
+  - 新增后端与前端专属单测 `Tests/test_neck_sway_rig_backend.py`、`Tests/test_neck_sway_rig_frontend.py`，合流后与全套工作台/2D头/表情单测共 11 套一次跑通：**87/87 通过**（`5.870s`）。
+  - Playwright WebGL2 硬刷新 `http://127.0.0.1:18090/` 实机验收：`neck_base.png`、`face_head.png`、`head_2d_spec.json`、`layered_reel.json` 均 `200 OK`，`0` console errors、`0` network failures；左右跟鼠微转头实机截图 `final_step_59.png` 确认下颌顺滑滑过颈柱零裂隙、锁骨与斗篷领口接缝纹丝不动且无发暗晕边。
+
+### 颈肩交界「小角角凸起」精细修复
+- **根因**：3D `body_base` 原本使用水平直切线 `headCutY` 且横坐标跟随摆动中的 `head_x`，在斜方肌展开处比 2D 脖颈略宽 3–8.7px，形成左右两侧突出的平直小台阶。
+- **修复**：
+  - `web/shaders.js`：将水平直切改为以颈根为中心的弧形斜方肌切线 `effectiveCutY = headCutY + smoothstep(headCutXHalf * 0.35, headCutXHalf * 0.56, dxNeck) * (headCutXHalf * 0.064)`，自然顺沿斜方肌坡度过渡。
+  - `web/head2d.js`：将 `headCutCenterX` 锁定为静止的 `neckX`（替代摆动 `head_x`），确保 16 帧全周期左右对称贴合。
+- **验证**：前端 4 套回归单测 **31/31 通过**（`1.485s`）；`http://127.0.0.1:18090/` 硬刷新 `0` 报错/`0` 失败，`final_step_71.png` 300% 像素放大确认颈部到斜方肌呈单一顺滑弧线、左右凸角彻底消除。
+
+### 颈部 C¹ Hermite 连续凹弧圆润化精修
+- **根因**：`face_base.png` 原先在 `ny ≈ 810..825` 处存在一段外鼓折角与描边骤断，在 300% 特写下呈现约 2px 的微小外凸。
+- **修复**：在 `contracts/build_cel_wardrobe_sheets.py` 新增幂等函数 `smooth_neck_trapezius_c1_curve()`（CLI `--smooth-neck-c1`），采用亚像素 Alpha 积分半宽 + 7-tap 高斯滤波 + C¹ Hermite 样条将下颈段重塑为单调圆润凹弧，并沿弧线延续柔化暖棕赛璐璐细边自然汇入 3D 斜方肌，同步重切 `face_head.png` / `neck_base.png`（`neutral_rgb_mae=0.040`，写入 `qa_metrics.neck_trapezius_c1_smoothed = true`）。
+- **验证**：`Tests/test_neck_sway_rig_backend.py` + `Tests/test_hybrid_2d_head.py` **11/11 通过**（`1.940s`）；`http://127.0.0.1:18090/` 硬刷新 `0` 报错/`0` 失败，`final_step_83.png` 300% 颈部特写确认左右颈肩轮廓圆润连续、小凸起彻底消除。
+
+### 露肩场景描边平滑与去毛边精修（兼对齐 #024 并发测试兼容）
+- **根因**：露肩状态下可见两处细微瑕疵：1) `face_base.png` 下颈段拉伸时把原图底部羽化拖尾带出轮廓形成两侧淡色毛边；2) `web/shaders.js` 原 `cutEdgeZone` 轮廓抑制区过宽，误把裸露的 3D 斜方肌与肩部赛璐璐描边全部压掉，露出 640p 裸锯齿。
+- **修复**：
+  - `contracts/build_cel_wardrobe_sheets.py`：在 `smooth_neck_trapezius_c1_curve()` 补齐解析外轮廓裁剪（彻底清除外溢羽化毛边）、清除下方残留半透明行，并沿精确 C¹ 凹弧绘制等宽矢量平滑暖棕细边，重切 `neck_base.png` / `face_head.png`（`neutral_rgb_mae=0.0415`）。
+  - `web/shaders.js`：在 `body_base` 裸皮上叠加基于 `smoothCov` 的亚像素抗锯齿暖棕细边，并将 `cutEdgeZone` 抑制严格收窄回被 2D 脖颈覆盖的内侧切口，使裸肩 3D 轮廓与 2D 脖颈细边自然衔接。
+  - 兼容对齐：`Tests/test_neck_sway_rig_frontend.py` 与 `Tests/test_hybrid_2d_head_web.py` 适配另一会话 `#024` 新增的 4 采样器双帧转台合成与 `_renderLayeredSceneToFbo`，同时完整保留 `#024` 所有改动与颈部蒙皮/细边功能。
+- **验证**：后端 2 套单测 **11/11 通过**（`1.964s`），前端 2 套单测 **12/12 通过**（`0.688s`）；`http://127.0.0.1:18090/` 切换「独立内衣」露肩实机硬刷新 `0` 报错/`0` 失败，`final_step_91.png` 确认从下颌、脖颈到斜方肌与裸肩连成一条平滑连续的暖棕细边，毛边与锯齿彻底消除。
+
+### 颈根交界内侧双层分叉描边消除
+- **根因**：400% 颈根放大图显示 `neck_base.png` 下半段（`ny = 823..858`）的描边叠印在 3D 斜方肌皮肤内部，形成左右两条刺入皮肤内的分叉棕线。
+- **修复**：
+  - `contracts/build_cel_wardrobe_sheets.py`：在 `smooth_neck_trapezius_c1_curve()` 将 2D 描边严格限制在交界点上方，并在 `ny = 806..823` 平滑淡回纯肤色（`stroke_w -> 0`），彻底杜绝在 3D 皮肤内部叠出内侧描边。
+  - `web/shaders.js`：将 `inCutX` 轮廓抑制进一步收窄至 `0.28..0.39 * headCutXHalf` 内侧隐藏切口，使 2D 颈边与 3D 斜方肌外缘端对端单线无缝接力。
+- **验证**：`Tests/test_neck_sway_rig_backend.py`、`Tests/test_neck_sway_rig_frontend.py`、`Tests/test_hybrid_2d_head.py`、`Tests/test_hybrid_2d_head_web.py` **23/23 通过**（`2.625s`）；`http://127.0.0.1:18090/` 露肩硬刷新 `0` 报错/`0` 失败，`final_step_99.png` 400% 颈根特写确认皮肤内侧双层分叉线彻底消失、左右颈肩呈单一顺滑外轮廓。
+
+### 颈根交界终极平滑精修（400% 特写无缝接力）
+- **精修细节**：
+  - `contracts/build_cel_wardrobe_sheets.py`：在 `smooth_neck_trapezius_c1_curve()` 将 C¹ 凹弧下颈端宽对齐至 `w1 = 1.595 * w0`（与 3D 斜方肌 1:1 贴合），采用 smoothstep 柔滑外边界，并将 2D 颈边描边提前于 `ny = 795..817` 柔和淡回纯肤色（`neutral_rgb_mae = 0.0385`）。
+  - `web/shaders.js`：提高裸皮 `subpixelRim` 亚像素抗锯齿权重至 `0.86`，将内侧隐藏切口抑制进一步收紧至 `0.24..0.34 * headCutXHalf`，让 3D 斜方肌细边与 2D 脖颈边在交接像素点完全无缝融合。
+- **验证**：4 套前后端单测 **23/23 通过**（`2.613s`）；`http://127.0.0.1:18090/` 露肩硬刷新 `0` 报错/`0` 失败，400% 颈根放大特写 `neck_body_join_4x_ultra.png` 确认 2D 脖颈与 3D 躯干交界处已完全看不出拼接痕迹。
+
+### 颈肩交界丝滑弧线追加精修
+- **变更**：在 `contracts/build_cel_wardrobe_sheets.py` 将 C¹ 凹弧起始点微提至 `ny0 = 768`、端宽 `w1 = 1.615 * w0` 并加宽柔滑外边界至 `2.8px`（`ink_end_y = 812`，`neutral_rgb_mae = 0.0353`）；在 `web/shaders.js` 将 3D 裸皮 `subpixelRim` 亚像素抗锯齿比重提至 `0.94` 并收紧内侧切口抑制至 `0.20..0.30 * headCutXHalf`。
+- **验证**：4 套前后端单测 **23/23 通过**（`2.871s`）；`http://127.0.0.1:18090/` 露肩硬刷新 `0` 报错/`0` 失败，`final_step_111.png` 400% 特写确认双侧颈肩弧线圆润连贯、零拐点零锯齿。
+
+### 吸气上浮切口彻底消除（锁骨内收裙摆 + #FDE8D7 1:1 肤色匹配）
+- **根因**：此前 `neck_base.png` 底部裁切过浅，16 帧吸气上浮时外缘欠重叠 `-2.5..-3.6px`，导致上浮帧露出切缝。
+- **修复**：在 `contracts/build_cel_wardrobe_sheets.py` 的 `smooth_neck_trapezius_c1_curve()` 中，将锁骨裙摆实色覆盖延展至 `ny = 856`、羽化至 `ny = 889`，并在 `ny > 846` 严格向 3D 胸口内部平滑 U 型内收（避免上浮帧外扩突出），同时统一采用 `spec["skin_base_rgb"]`（`#FDE8D7`）与 3D 胸口 1:1 匹配零色差（全 16 帧中心重叠 `+8.4..+9.6px`、外缘重叠 `+2.5..+3.9px`，`neutral_rgb_mae = 0.0379`）。
+- **验证**：4 套前后端单测 **23/23 通过**（`2.730s`）；`http://127.0.0.1:18090/` 切换「独立内衣」并定格在最高吸气上浮帧（`第 7/16 帧`）+ 抬头视线实机验证 `0` 报错/`0` 失败，`final_step_136.png` 与 400% 放大图 `neck_peak_inhale_4x_final.png` 确认全周期零切口、零外凸、零色差横带。
+
+### 颈肩交界微小「尖角」根治（清除旧 9px 上移偏移 + 颈根双端焊死 + 全帧零角对齐）
+- **根因**：`web/head2d.js` 中 `normalizeHeadAnchors2D` 原残余 `headCutY = rawCutY - headScale * 0.025`，将 3D 截断线上移了 `9.2px`（在 Frame 6 切在较窄的 `339.0px` 位置），同时 `neck_base` 整张随 `neck_y` 上下移动 `8px`，导致 3D 粗颈圆柱上沿或 `neck_base` 转折端在吸气/呼气极端帧各自露出一对小尖角。
+- **修复**：
+  - `web/head2d.js`：移除 `- headScale * 0.025` 旧偏移，多帧循环稳态锁定 `headCutY = Math.min(rawCutY, meanRawCutY - 0.002)`，并向 `sway.neck_base` 传递 `rootDeltaY = (meanNeckY - neckY) / headScale`（`u_parallaxParams.w`）。
+  - `web/shaders.js` + `web/player.js`：在 `neckRigMode == 1.0` 中让 `neck_base` 上端（`cervicalW=1`）紧贴动态下颌零漏缝，而下端斜方肌底座（`cervicalW=0`）通过 `(1.0 - cervicalW) * u_parallaxParams.w` 纵向焊死于静止 3D 肩膀高度，并对齐切线曲率（`drop = 0.044`）。
+  - `contracts/build_cel_wardrobe_sheets.py`：在 `smooth_neck_trapezius_c1_curve()` 对齐 `ny1 = 842`、`w1 = 1.500 * w0`（`~125px`）、`slope1 = 0.78`，在 `ny1` 下方延续 10px 切线后再平滑内收至 `864..889` 锁骨羽化裙摆，全帧重叠 `+13.2..+15.9px`（外缘 `+9.1..+11.9px`），`neutral_rgb_mae = 0.0373`。
+- **验证**：4 套前后端单测 **23/23 通过**（`2.668s`）；`http://127.0.0.1:18090/` 露肩硬刷新验证最低下沉帧（`第 14/16 帧`）与最高上浮帧（`第 7/16 帧` + 抬头）均 `0` 报错/`0` 失败，`final_step_146.png` 及 400% 颈部特写 `neck_f7_hornless_upper_4x.png` 确认两侧颈肩呈单调顺滑连续凹弧、小尖角与切口彻底消失。

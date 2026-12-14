@@ -1,7 +1,7 @@
 ---
 id: sourcing_core_schema_evaluator_sync_009
 title: 'Phase 1A: 实现通用淘货标准 SQLite v2、实时 SKU 等价评估引擎与轻量化 115 同步'
-status: in_review
+status: completed
 priority: high
 tags:
 - sourcing
@@ -30,3 +30,5 @@ session: conversation://1e05ddcb-a5b8-43c1-9e44-1ade4adb6338
 ## 验证结论
 - **质量与功能验证**：`dev` 子代理于本地 SwiftPM 沙盒运行 `DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer" swift test --disable-sandbox ...`，实测 **52 / 52 tests passed**（6 suites，0.197s，0 failures），其中新增 `SourcingCoreTests` **8 / 8 passed**（覆盖 SQLite v2 迁移与隔离、精油种子幂等、1688 1D/2D 全量 SKU 提取、10ml 等价换算与 5 档价格分级、最长词消歧与拉丁名命中/串种警示、精油与乐高跨品类自由规则组合、7 天 TTL 缓存淘汰及 mocked WebDAV 轻量化同步），Swift 6 严格并发零新增警告。
 - **交付与环境流向**：变更位于本地 `/Users/kael/Projects/Curio` 工作区（`Sources/CurioCore/`、`Tests/CurioCoreTests/`），待 Phase 1B (`#010`) 与 `.app` 打包联调后统一验收。
+
+- **最终交付提交**：已合入 `main` 分支，Commit SHA `465de06`（`feat(sourcing): implement cross-domain sourcing standards, 1688 SKU DOM injection, and bottom status bar`），用户确认收尾。

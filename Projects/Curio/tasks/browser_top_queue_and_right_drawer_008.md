@@ -1,7 +1,7 @@
 ---
 id: browser_top_queue_and_right_drawer_008
 title: 顶部队列式标签条、MRU 关闭回退与右侧滑出标签面板
-status: in_review
+status: completed
 priority: high
 tags:
 - phase1

@@ -1,7 +1,7 @@
 ---
 id: sourcing_workspace_ui_and_dom_injection_010
 title: 'Phase 1B: 实现淘货标准子页面、激活规则条、右侧二级打标与 1688 轻量 DOM 染色注入'
-status: in_review
+status: completed
 priority: high
 tags:
 - sourcing
@@ -34,3 +34,5 @@ session: conversation://1e05ddcb-a5b8-43c1-9e44-1ade4adb6338
 - **交付与环境流向**：变更位于本地 `/Users/kael/Projects/Curio` 工作区（`Sources/CurioCore/Browser/SourcingDOMInjectionScript.swift`、`Sources/CurioApp/`、`Tests/CurioCoreTests/SourcingDOMInjectionTests.swift`），待 Release 打包 `dist/Curio.app` 后交由用户实机验机。
 
 - **Release 打包与验签**：`bash scripts/build_app.sh` 构建通过（`53.64s`），产物 `/Users/kael/Projects/Curio/dist/Curio.app` 经 `codesign --verify --verbose=2` 通过（`valid on disk`、`satisfies its Designated Requirement`），`codesign -d --entitlements -` 与 `plutil -p` 确认 Non-App-Sandbox 且 `CFBundleIdentifier = dev.local.curio`。待用户实机验机确认后提交 Git 并收尾。
+
+- **最终交付提交**：已合入 `main` 分支，Commit SHA `465de06`（`feat(sourcing): implement cross-domain sourcing standards, 1688 SKU DOM injection, and bottom status bar`），用户确认收尾。

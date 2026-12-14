@@ -1,7 +1,7 @@
 ---
 id: master_tuning_console_003
 title: Phase 1B：主小安本地 Web 调教控制台（Starlette + SSE + 透明仪表盘）
-status: in_review
+status: completed
 priority: high
 tags:
 - xiaoan-v3

@@ -1,7 +1,7 @@
 ---
 id: browser_sidebar_and_tab_dedup_006
 title: 浏览工作台左侧标签栏、隐藏地址栏与重复标签自动去重
-status: in_review
+status: completed
 priority: high
 tags:
 - phase1

@@ -1,7 +1,7 @@
 ---
 id: master_xiaoan_core_engine_002
 title: Phase 1A：主小安核心状态引擎与流式 Orion-26B 客户端
-status: in_review
+status: completed
 priority: high
 tags:
 - xiaoan-v3
