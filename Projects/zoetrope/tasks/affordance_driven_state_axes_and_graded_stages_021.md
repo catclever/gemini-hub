@@ -1,7 +1,7 @@
 ---
 id: affordance_driven_state_axes_and_graded_stages_021
 title: 版型能力驱动动态状态轴与全品类多级渐进档位体系
-status: in_review
+status: completed
 priority: medium
 tags:
 - zoetrope

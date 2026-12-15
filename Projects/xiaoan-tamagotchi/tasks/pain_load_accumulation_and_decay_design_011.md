@@ -35,3 +35,7 @@ Origin Session: conversation://9680b848-c0b4-4c29-ab0e-bfad0f477844
 - **`seduction`（媚骨）**：`0.16*c + 0.08*d - 0.18*guilt`；平淡日常（`a < 15 且 c < 15`）`-8`。
 - **`devotion`（投入/虔诚）**：`0.10*|Δrole_polarity| + 0.08*(a+d)/2 + 0.05*|role_polarity|/10`；平淡日常（`a < 15 且 d < 20`）`-6`。
 - **`guilt`（内疚）**：擅自溢流 `+25`；高冲击低愉悦（`a > 30 且 d < 20`）`+0.15*(a-d)`；高愉悦（`d >= 30`）`-0.18*d`。
+
+## 5. 四维动作刺激源与战栗值联动（后续与外部部位/设备/手法模块对接）
+- 原 `惩罚 / 前戏 / 强刺激` 已合并为统一 `sensory_interaction` 族（`phase: request | execute`, `actor`, `target`, `duration_mins`；`kaelina->kaelina` 跳过 `request` 直接进 `execute`）。
+- 后续外部「动作类型 × 部位 × 手法/力度 × 当前体态」模块需产出四维动作属性：`pain`、`shame`、`loss_of_control`、`sensitivity`（`sensitivity` 作为非线性倍率放大器 + 纯感官通道，而非简单叠加），同时对接双通路 `tremor`（惊痛失控战栗 vs 极度愉悦敏感战栗）。

@@ -1,7 +1,7 @@
 ---
 id: phase_5_v6_评测门禁修复gate2a_重设_改写门_基线行_多种子置信区间与左脑容忍度探针_107
 title: Phase 5 v6 评测门禁修复（Gate2A 重设 / 改写门 / 基线行 / 多种子置信区间）与左脑容忍度探针
-status: in_review
+status: completed
 priority: medium
 tags: []
 session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
