@@ -2,7 +2,7 @@
 id: phase_5_v6_方案_b纯线性_gateddeltanet_潜空间指针_生成头_gated_deltanet_ptrgen_实现与新门禁_mps_验证_109
 title: Phase 5 v6 方案 B：纯线性 GatedDeltaNet 潜空间指针-生成头 (gated_deltanet_ptrgen) 实现与新门禁
   MPS 验证
-status: in_review
+status: completed
 priority: medium
 tags: []
 session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
@@ -53,3 +53,28 @@ session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
   - `experiments/phase5_v6_reasoning/verify_reasoning_ablation.py`
   - `tests/test_phase5_v6_reasoning_deltanet.py`
   - `experiments/phase5_v6_reasoning/results/r3_ptrgen_ablation_109/phase5_v6_reasoning_ablation_report.{md,json}`
+
+## Round 2 精准修法复测结论 (`#109b`, 2026-12-16)
+- **合并后单测**：`.venv/bin/python -m unittest -v tests/test_phase5_v6_reasoning_deltanet.py` → `Ran 13 tests in 12.080s — OK` (`13/13 PASS`)。
+- **Mac MPS 单种子快测（`seed=42`, `700 steps`, `16m15s`）**：
+  - 记分板：`Primary=79.2% [72.9, 85.4]`, `G1=79.2%`, `G2A=52.1%`, `G2B=100.0%`, `G5=85.4%`, `G3 F1=1.000`, `Selector top1=70.6% / top6=99.9% / A_cov=93.2%`。
+  - **核心质变（闭环 `#098` 解码 `<think>` 实证）**：
+    - Gate 2A 8 条乱序未见实体 4 跳链首次完整跑通：`<think>` = **`微微信息调用总线Rel； | Rigel连向扶摇航天。 | 向扶航天连向索引Lya； | 状态Lyra为休态；`**；
+    - Gate 1 / 2B `<think>` 首次精准吐出未见数字 `415`、`295`、`785`。
+  - **剩余临门一脚根因**：`<answer>` 端 `ptr_pi` 仅 `0.026/0.044`（`macro` 盲取最后一个 `<think>` 干扰排除拍作 `u_anchor` 导致失配），且 `<think>` 训练用合成文本 vs 推理用指针原句存在分布错位。详见 `kb/phase5_v6_scheme_b_109b_multihop_breakthrough.md`。
+
+## Round 3 交接修复复测与根因定位 (`#109c`, 2026-12-16)
+- **合并后单测**：`.venv/bin/python -m unittest -v tests/test_phase5_v6_reasoning_deltanet.py` → `Ran 14 tests in 11.886s — OK` (`14/14 PASS`)。
+- **Mac MPS 单种子复测（`seed=42`, `700 steps`, `16m36s`）**：
+  - 训练损失显著下降：`loss_total=1.4998`, `loss_macro_flow=0.3153`, `loss_ptr=0.0187`, `loss_ptr_gate=0.0155`, 训练 `pi=0.316~0.512`；
+  - 验证集：`Primary=73.6% [66.7, 81.2]`, `G1=77.1%`（闭环 Hit `3.1%`）, `G2A=45.8%`, `G2B=100.0%`, `G5=75.0%`, `Selector top1=79.3% / A_cov=95.0%`；`<think>` 依然精准输出 `295`、`415`、`785` 与 3-4 跳未见实体链；
+  - **关键发现（过拟合捷径定位）**：训练 `loss_ptr_gate=0.0155`（`pi=0.51`）而未见验证集 `G1 ptr_pi` 只有 `0.048 / 0.025`，根因在于 `ptr_gate_head` 输入了 `cos(u_copy_unit, u_gen_prior)`——训练集上流先验背下了 40 个训练实体（`cos≈0.90`），未见验证集上流先验只达 `cos≈0.55`，导致门控把未见实体全部误判为不可拷贝而关门。
+
+## Round 4 最终止损验证与封板结论 (`#109d`, 2026-12-16)
+- **改动**：仅移除 `LatentPromptPointerHeadV6.ptr_gate_head` 中的 `cos(u_copy_unit, u_gen_prior)` 特征（`gate_in_dim: 2D+d_level+4 -> 2D+d_level+3`）。
+- **单测**：`.venv/bin/python -m unittest -v tests/test_phase5_v6_reasoning_deltanet.py` → **`Ran 14 tests in 11.759s — OK`** (`14/14 PASS`)。
+- **Mac MPS 单种子验证（`seed=42`, `700 steps`, `16m15s`）**：
+  - `Primary = 73.6% [66.7, 80.6]` | `G1 = 77.1%` (`cos_wht=0.567`, 闭环 Hit `6.2%`), `G2A = 47.9%`, `G2B = 100.0%`, `G5 = 72.9%` (`cos_wht=0.574`) | `Selector top1=76.8%, top6=99.5%, A_cov=95.4%`。
+  - `G1 ptr_pi (mac/mic)` 由 `0.048 / 0.025` 提升至 **`0.059 / 0.156`**（微拍 `6x`，但仍远低于 `0.80` 吸附门限；训练 `loss_ptr_gate=0.0162` 表明 512-D `q_state+r_prompt` 在 40 实体训练集上依然存在实体记忆过拟合）。
+  - 闭环 `<think>` 保持精准（`确认为295`、3-4 跳未见实体链），Gate 2A `<answer>` 出现 `最终状态为休` / `最终状态为D状饱`（`force_zero_think` 为乱码），但整体未超越更简洁的 `gated_deltanet_pure` (`79.6%`)。
+- **封板结论**：按既定止损规则结束 40 实体小合成集调参，待用户确认后关闭 `#109` 并提交存档。

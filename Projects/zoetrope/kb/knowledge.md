@@ -1,7 +1,7 @@
 # Knowledge Base Index
 
 - [Zoetrope（走马灯）动作 UV 场 × 静态画纸引擎架构与 MVP 规范 (V1.0)](zoetrope_uv_reel_architecture_and_mvp.md): 定义 Zoetrope（走马灯）方向 A 核心架构：12-bit/16-bit 无损 UV 动作场灯筒（Reel）、伴生真实 3D AO/法线/部位 ID 辅图、Seam-Aware 非预乘 WebGL2 查表解码、Surface Map 静态画纸（Sheet）与 Phase 1 交互涂鸦 MVP 规范。
-- [Zoetrope Stage 1 参数化人体基模库与统一 52 骨标准规范 (V1.3)](zoetrope_stage1_mannequin_and_rig_spec.md): 更新 Zoetrope Stage 1 (#008) 规范至 V1.3：精调 kaelina_curvy 体重与肌肉率（weight=0.18, muscle=0.42）以收窄肩宽与上臂围度（1.7229m，88.6/68.0/58.8/88.9 cm），并记录按角色默认头身比（6.5 / 7.2）与地面锚定多身高同框缩放。
+- [Zoetrope Stage 1 参数化人体基模库与统一 52 骨标准规范 (V1.3)](zoetrope_stage1_mannequin_and_rig_spec.md): 更新 Zoetrope Stage 1 (#008) 规范至 V1.3：kaelina_curvy 窄肩 41.5 cm、细颈 7.28 cm、抬升胸位（bust_height_norm=0.7400，+21.79 cm 胸围差），接入 6.1 默认头身比校准。
 - [Zoetrope 角色清透赛璐璐 2D 基准立绘规范](zoetrope_character_concept_art_spec.md): 归档 Zoetrope 公主与小安清透赛璐璐立绘路径及体型基模绑定关系，并明确内衣独立为 Layer 1 3D 薄壳部件以支持战损穿透与肩带滑落/半褪。
 - [Zoetrope Stage 4 动作库、水彩深度合成与三层战损渲染规范 (V1.1)](zoetrope_stage4_actions_watercolor_and_three_layer_spec.md): 更新 Stage 4 规范至 V1.1：纳入 #012 640x640 正式部件烘焙与 #016 6 层独立分件、连续皮肤 Part_ID 归组与 NPR 三支柱、局部 UV 印章撕裂与 stamps_index.json PNG 扩展注册表及 Blender join UV 同名铁律。
 - [Zoetrope Stage 2 模块化 3D 部件库规范 (V1.0)](zoetrope_stage2_modular_part_library_spec.md): 归档 Zoetrope Stage 2 (#009) 7 大槽位契约、14 件参数化 3D 发型服饰库、双 UV 轨、防穿模遮挡掩码与层间 BVH 碰撞门禁规范及 Blender 5.0 UV 层避坑铁律。

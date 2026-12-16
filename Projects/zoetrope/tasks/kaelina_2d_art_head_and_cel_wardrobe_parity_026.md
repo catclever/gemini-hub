@@ -91,3 +91,80 @@ session: conversation://98ada367-14e8-46c9-8be2-a4eaa6df5f19
 ### Track 2：知识库与工作区追踪
 - 知识库 `zoetrope_stage1_mannequin_and_rig_spec.md` 已同步更新至 **V1.3**（通过 `knowledge-manager` 归档新 `kaelina_curvy` 定标参数及双角色默认头身比）。
 - 看板任务状态保持 `in_review`（待公主确认画面效果后归档 `completed`）。
+
+### 补充热修记录（_tick activeReel 作用域修复 · 2026-12-16）
+- **根因**：`web/player.js` 中 `_tick(now)` 仅在 `if (yawChanged)` 内声明 `const activeReel = this.reelCache.get(this.activeReelId)`，导致每帧调用 `this._resolveFullBodyHeightViewState(activeReel)` 时触发 `Uncaught ReferenceError: activeReel is not defined`，中断首帧渲染并使舞台黑屏。
+- **修复与复验**：将 `const activeReel = this.reelCache.get(this.activeReelId);` 上提至 `_tick(now)` 顶部并传入 `this._isTurntableActive(activeReel)`。改动后执行 `/opt/homebrew/bin/node --check web/player.js` 及 `Tests/test_neck_sway_rig_frontend.py`（`6/6`）、`Tests/test_kaelina_dual_hair_web_026.py`（`3/3`）、`Tests/test_turntable_and_multi_action_web.py`（`9/9`）、`Tests/test_hybrid_2d_head_web.py`（`6/6`）合计 **24/24** 全部通过。
+
+### 补充调参记录（恢复公主默认 6.5 头身比 · 2026-12-16）
+- 按用户实机验收反馈（`7.2` 头身使公主头部偏小），将 `kaelina` 默认头身比恢复为 `6.5`：同步修改 [web/player.js](file:///Users/kael/Projects/zoetrope/web/player.js#L2158)、[web/expressions.js](file:///Users/kael/Projects/zoetrope/web/expressions.js#L175)、[assets/heads_2d/kaelina/head_2d_spec.json](file:///Users/kael/Projects/zoetrope/assets/heads_2d/kaelina/head_2d_spec.json#L13) 与 [contracts/build_2d_head_pack.py](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py#L4855)（保留全身 `1.7229 m` 地面锚定多身高缩放）。
+- 改后实测：`node --check` 与 `Tests/test_kaelina_dual_hair_web_026.py`、`Tests/test_kaelina_head_and_cel_parity_026.py`、`Tests/test_turntable_and_multi_action_web.py`、`Tests/test_hybrid_2d_head_web.py`、`Tests/test_neck_sway_rig_frontend.py` 共 **28/28 通过**（`39.234s`）。
+
+### 补充立体精修与细颈升级（2026-12-16）
+- **正脸立体精细化**：在 [contracts/build_2d_head_pack.py](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 新增 `_sculpt_kaelina_front_cel_volume`，为 `front/face_head.png` 烘焙刘海额头投影、颞颌边缘立体渐变、温暖桃晕腮红与鼻梁明暗立体高光，并校准修长宝石虹膜比例 `iris_size=[0.05664, 0.06344]`；同步在 [web/head2d.js](file:///Users/kael/Projects/zoetrope/web/head2d.js) 加深上眼眶弧形阴影与双眼皮/虹膜纵横比保护。
+- **头部微放大（6.1 头身）**：将 `kaelina` 默认 `default_head_body_ratio` 调至 `6.1`（头部较 `6.5` 放大 `+6.6%`）。
+- **3D 细颈**：在 `kaelina_curvy` 启用 `neck/neck-scale-horiz-decr (0.65)` 并将 `measure-neck-circ-decr` 调至 `0.92`，实测颈宽由 `8.83 cm` 降至 `7.28 cm`（颈围 `22.51 cm`）。
+- **验证与重烘**：`Tests/test_mannequins.py`、`test_kaelina_head_and_cel_parity_026`、`test_kaelina_dual_hair_web_026`、`test_turntable_and_multi_action_web`、`test_hybrid_2d_head_web`、`test_neck_sway_rig_frontend` 共 **33/33 全部通过**（`38.012s`）；已启动细颈版 640p 多层灯筒重烘。
+
+- **头部基线尺寸补偿**：新增 `head_scale_calibration: 1.08`（[web/head2d.js](file:///Users/kael/Projects/zoetrope/web/head2d.js)、[assets/heads_2d/kaelina/head_2d_spec.json](file:///Users/kael/Projects/zoetrope/assets/heads_2d/kaelina/head_2d_spec.json)、[contracts/build_2d_head_pack.py](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py)）抵消公主更窄 `face_width_norm`（`0.3252` vs 小安 `0.34375`）与 `0.214` 下界钳位造成的 `-6.4%` 基线缩水；复跑头模与前端 **28/28** 通过（`38.651s`）。
+
+### 补充精修记录（加长马尾鬓角 + 高胸位 + 马甲防穿模外扩 · 2026-12-16）
+- **高马尾与鬓角加长**：在 [contracts/build_2d_head_pack.py](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 新增 `_elongate_hair_region`，加长现有高马尾尾束与正/侧脸两侧鬓角，重生成 `assets/heads_2d/kaelina/`；`Tests/test_kaelina_head_and_cel_parity_026.py` `4/4` 通过，preview 确认无底边裁切。
+- **抬升胸位**：在 `kaelina_curvy` 加入 `breast/breast-trans-up=0.45`、`breast/breast-volume-vert-up=0.72`，实测 `bust_height_norm=0.7400`、`bust_underbust_diff=+21.79 cm`；`Tests/test_mannequins.py` `5/5` 通过。
+- **马甲防穿模壳层重构**：在 [garments/bake_layered_reels.py](file:///Users/kael/Projects/zoetrope/garments/bake_layered_reels.py) 为 `clamp_object_basis_outside_body_bvh` 及动画帧间隙升级分层径向余量（`top_*/dress_*` 基模 `0.0095 m` / 帧内 `0.0110 m`，外层 `0.0145/0.0155 m`），日志确认自动外推调整 `top_fitted` 457 个基底顶点（及 `top_puff_sleeve` 299 / `top_sailor_blouse` 141 / `dress_camisole_mini` 254）。已启动 `kaelina_full_body_turntable_360` 640p Metal 重烘（`task-2556`）。
+
+### 最终全套重烘完成与验收就绪（2026-12-16）
+- **Track 1（全套 640p 重烘与测试证据）**：
+  - `kaelina_full_body_turntable_360`（`task-2556`, `50m47s`）：`uv_ok=True, head_anchors=True`（`16` 帧，`/assets/heads_2d/kaelina/head_2d_spec.json`）；深度核验确认 `inner_top` 穿透残差 `0.000351 < WebGL depthBias 0.00045`，`vest_fix_verify.png` 目视确认紫马甲胸口白点与上胸锯齿完全清零；
+  - `kaelina_full_body_idle_breathe`（`task-2585`, `53m03s`）：`uv_ok=True, head_anchors=True`（`16` 帧）；已目视检查 `comparison_sheet.jpg`；
+  - `kaelina_bust_closeup_idle_breathe`（`task-2619`, `35m21s`）：`uv_ok=True, zero_clip=True, head_anchors=True`（`16` 帧）；已目视检查 `comparison_sheet.jpg`，4 套特写造型紫马甲零白点、细颈窄肩高胸位齐平；
+  - 后端回归单测 `.venv/bin/python -m unittest Tests/test_turntable_and_multi_action_backend.py -v` -> **8/8 通过**（`0.453s`），叠加先前通过的 `test_mannequins`（`5/5`）、`test_kaelina_head_and_cel_parity_026`（`4/4`）与前端 WebGL2 套件（`24/24`）。
+- **Track 2（交付与遗留分流）**：
+  - 知识库 `zoetrope_stage1_mannequin_and_rig_spec.md`（V1.3）已同步最新 `kaelina_curvy` 定标（`1.7229m`，肩宽 `41.5cm`，颈宽 `7.28cm`，`bust_height_norm=0.7400`，`6.1` 校准头身比）。
+  - 全服装层级联壳层防穿模系统性升级已按 Option B 分流至独立待办卡片 `#030`（`wardrobe_cascade_interlayer_shell_clearance_030`，`backlog`）。
+  - 预览服务 `server.py`（`http://127.0.0.1:18090/`）在线运行中，待用户终验确认后推入 `completed`。
+
+- **发量与颅顶蓬松度升级（纯 2D 头模）**：在 [contracts/build_2d_head_pack.py](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 新增 `_volumize_hair_around_anchor`（以眉眼线为锚点保持五官与基准点 0 偏移），同步丰盈公主 4 视角 × 双发型发量：`front` 眉眼处发宽/脸宽由 `1.12x` 提升至 `1.43x`（`518/361 px`，颅顶自 `y=283` 抬升至 `y=227`），`back` 宽由 `418 px` 提升至 `528 px`（与正面 `518 px` 齐平）。重生成 `assets/heads_2d/kaelina/` 并复跑 `Tests/test_kaelina_head_and_cel_parity_026.py` **4/4 通过**（`38.723s`）。
+
+### 双发型发量与长度最终精修记录（纯 2D 资产，零 3D 重烘）
+- **脚本更新**：[`contracts/build_2d_head_pack.py`](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 新增 `_pad_and_sculpt_ponytail`，同步放宽 [`Tests/test_kaelina_head_and_cel_parity_026.py`](file:///Users/kael/Projects/zoetrope/Tests/test_kaelina_head_and_cel_parity_026.py) 非正面高马尾高画布校验（复用现有 WebGL2 `mode0AspectY` 零拉伸渲染）。
+- **女王高马尾 (`high_ponytail`)**：
+  - `front` (`1024×1024`)：顶部发髻加高加蓬 (`y=[112,857]`, `x=[247,775]`)，两侧颈边垂发与鬓角同步拉长。
+  - `three_quarter` (`1024×1472`)：马尾加粗（`y=1000` 处宽 `262px`）并向下垂坠至 `y=1274`（底边余量 `197px`、右边余量 `49px`）。
+  - `side_90` (`1024×1472`)：马尾大幅加粗（`y=1000` 处宽 `283px`）并拉长至 `y=1329`（底边余量 `142px`、右边余量 `26px`）。
+  - `back` (`1024×1472`)：高马尾整体加粗（`y=1000` 宽 `416px`，`y=1150` 宽 `379px`）并下垂至 `y=1389`（底边余量 `82px`）。
+- **及腰长发 / 散发 (`waist_long`)**：
+  - 保留上一轮 4 视角颅顶加高与横向发量加厚；
+  - 本轮同步补齐 `three_quarter` (`y_max: 1057 -> 1482`, `margin_right=40`) 与 `side_90` (`y_max: 1168 -> 1503`, `y=1000` 处加厚至 `308px`, `margin_right=9`)，与 `front` (`1507`)、`back` (`1575`) 全 360° 齐平及腰。
+- **验证结论**：
+  - `.venv/bin/python contracts/build_2d_head_pack.py --character kaelina --build-multiview` 重建通过（exit 0），8 视角全画幅合成检查（`scratch/kaelina_full_hair_preview.png`）零裁切、零白边；
+  - `.venv/bin/python -m unittest Tests/test_kaelina_head_and_cel_parity_026.py Tests/test_kaelina_dual_hair_web_026.py -v`：**7/7 OK (`39.532s`)**；
+  - 实时预览台 `http://127.0.0.1:18090/` 后台常驻运行中（动态读取新 PNG，待公主刷新终审）。
+
+### 颅顶抬升与通用巫师帽塞发系统补齐记录
+1. **及腰长发颅顶抬升（锁死刘海不移位）**：
+   - 在 [`contracts/build_2d_head_pack.py`](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 新增 C1 连续分段颅顶抬升 `_lift_hair_crown(..., y_pivot=435)`，严格锁定 `y >= 435`（眉眼与刘海零位移），仅平滑抬升头顶发冠：
+     - `waist_long` 4 视角颅顶由 `y=202..223` 抬升至 `front=165` / `three_quarter=164` / `side_90=167` / `back=155`（眼线至颅顶距 ~397px，齐平小安 390px 动漫黄金比例）；
+     - 同步抬升共用 `hair_front` 顶弧（`y=227..231 -> 177..184`）及高马尾顶部自然过渡（`front=75 / 3q=97 / side90=125 / back=85`）。
+2. **巫师帽塞发真正通用化（正面 3 层 2D 帽发夹心 + 360° 全角通用 Shader 曲檐压发）**：
+   - **根因排查**：原 `#023` 的 2D 三层帽发夹心算法（`compute_hat_hair_tuck_keep_mask`）虽本身通用，但此前仅对小安正面执行；且 WebGL2 Shader 兜底（`u_hatCrownCompress`）此前只作用于 `hair_front`（3.2% 轻微位移），未覆盖 `hair_back` 与侧背视角，导致公主戴帽时后发与高马尾发髻穿出帽顶。
+   - **正面 3 层 2D 通用夹心**：在 [`contracts/build_2d_head_pack.py`](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 新增 `_build_universal_front_witch_hat_sandwich`，按角色 `brow_y` 自动对齐 2D 巫师帽前后层、按角色剪影生成帽檐投射阴影，并为公主双发型（`high_ponytail` 与 `waist_long`）分别生成像素级塞发 `hair_front_hat_tucked.png` / `hair_back_hat_tucked.png`；另通过 `_build_multiview_ponytail_under_hat` 为高马尾的 `3/4`、`90°`、`180°` 自动压低马尾根部从帽檐下自然垂出（零平切、零发髻穿帽）。
+   - **360° 通用 WebGL2 Shader 压发**：升级 [`web/shaders.js`](file:///Users/kael/Projects/zoetrope/web/shaders.js)（新增 `v_canonUv` 规范化 1024 坐标与 `partKind==4.0` 后发通路，0 新增纹理单元，统一兼容 `1024×1024 / 1472 / 1664` 画布，应用 `hatCutY = 0.318 + 0.145 * ux^2` 穹顶曲檐柔和裁切 + 帽檐 AO 暗部）与 [`web/player.js`](file:///Users/kael/Projects/zoetrope/web/player.js)（Pass 0b 与 `180°` 背面后发接入通用塞发，命中检测按当前视角判断 `headwear_2d`），小安、公主与未来新角色 360° 戴帽自动生效。
+3. **验证结论**：
+   - `/opt/homebrew/bin/node --check web/shaders.js web/player.js web/head2d.js` 语法通过；
+   - `.venv/bin/python contracts/build_2d_head_pack.py --character kaelina --build-multiview` 重建通过（exit 0）；
+   - 视觉检查 `scratch/kaelina_full_hair_preview.png` 与 `scratch/kaelina_hat_sandwich_preview.png`：双发型颅顶饱满、正面 2D 三层帽发夹心与 3/4/90°/180° 3D 巫师帽全零穿模零留缝；
+   - `.venv/bin/python -m unittest Tests/test_kaelina_head_and_cel_parity_026.py Tests/test_kaelina_dual_hair_web_026.py Tests/test_turntable_and_multi_action_web.py Tests/test_hybrid_2d_head_web.py Tests/test_neck_sway_rig_frontend.py -v`：**28/28 OK (`43.747s`)**。
+
+### 360° 旋转零幻影升级 + 全角色 135° 后 3/4 侧背头模补齐记录
+1. **彻底消除展示台旋转幻影**：
+   - 修复 [`web/head2d.js`](file:///Users/kael/Projects/zoetrope/web/head2d.js#L95-L106) `computeTurntableFrameBlend` 允许显式传入 `transitionHalfDeg: 0.0`（不再被 `||` 回退到默认 `4.0°`）；
+   - 将 [`web/player.js`](file:///Users/kael/Projects/zoetrope/web/player.js#L8848-L8853) 转盘渲染的 `transitionHalfDeg` 由 `2.2` 设为 `0.0`，彻底关闭 16 帧交界处的双 FBO 半透明叠影（保留帧内 2.5D 深度视差与连续 3D 提灯重光照，同时省去次级 FBO 渲染开销）。
+2. **补齐 135° 后 3/4 侧背头模（`back_three_quarter`，左右镜像覆盖 `±112°~±152°`）**：
+   - 在 [`web/head2d.js`](file:///Users/kael/Projects/zoetrope/web/head2d.js#L637-L716) 新增 5 段式 360° 视角路由：`0° front (0~35°)` → `60° three_quarter (35~74°)` → `90° side_90 (74~112°)` → **`135° back_three_quarter (112~152°, mirror_for_negative_yaw=true, has_dynamic_expressions=false)`** → `180° back (152~180°)`，16 格转盘每格误差 `<= 22.5°` 且 `135°` 头发自然绘于 3D 后背前方。
+   - 通过 [`contracts/build_2d_head_pack.py`](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 为 **公主 Kaelina（双发型：`high_ponytail` 1024×1472 含戴帽低马尾压发 `hair_back_hat_tucked.png` + `waist_long` 1024×1664 通用 Shader 压发）** 与 **小安 Xiaoan（无耳银发短发 + 独立 135° 后 3/4 狐耳）** 同步构建并注册 5 视角头模资产包。
+3. **验证结论**：
+   - 5 视角 360° 连续性核验图（`scratch/five_view_360_continuity.png`）：公主高马尾（`y=[155,1329]`）、公主及腰长发（`y=[161,1499]`）、小安短发+狐耳（`y=[147,847]`）颅顶线与下颌线 5 视角全齐平、零裁边；
+   - `/opt/homebrew/bin/node --check web/head2d.js web/player.js web/shaders.js` 通过；
+   - `.venv/bin/python -m unittest Tests/test_kaelina_head_and_cel_parity_026.py Tests/test_kaelina_dual_hair_web_026.py Tests/test_multiview_head_pack_024.py Tests/test_turntable_and_multi_action_web.py Tests/test_hybrid_2d_head_web.py Tests/test_neck_sway_rig_frontend.py -v`：**35/35 OK (`74.106s`)**；
+   - 本地预览台 `http://127.0.0.1:18090/` 在线运行（端口 `18090` 已由 `server.py` 占用提供服务）。

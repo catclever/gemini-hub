@@ -1,13 +1,13 @@
 ---
 title: Zoetrope Stage 1 参数化人体基模库与统一 52 骨标准规范 (V1.3)
-description: 更新 Zoetrope Stage 1 (#008) 规范至 V1.3：精调 kaelina_curvy 体重与肌肉率（weight=0.18,
-  muscle=0.42）以收窄肩宽与上臂围度（1.7229m，88.6/68.0/58.8/88.9 cm），并记录按角色默认头身比（6.5 / 7.2）与地面锚定多身高同框缩放。
-date: '2026-12-15'
+description: 更新 Zoetrope Stage 1 (#008) 规范至 V1.3：kaelina_curvy 窄肩 41.5 cm、细颈 7.28
+  cm、抬升胸位（bust_height_norm=0.7400，+21.79 cm 胸围差），接入 6.1 默认头身比校准。
+date: '2026-12-16'
 ---
 
 # Zoetrope Stage 1 参数化人体基模库与统一 52 骨标准规范 (V1.3)
 
-- **生效日期**：2026-12-15
+- **生效日期**：2026-12-16
 - **适用模块**：`mannequins/{rig_spec.py,body_presets.json,vrm_adapter.py,build_mannequins.py}`、`assets/mannequins/`、`Tests/test_mannequins.py`
 - **下游服务对象**：`#009`（模块化部件挂点）、`#010`（图纸驱动 3D 生成）、`#011`（通用动作库重定向）、`#012`（走马灯 2D 烘焙）、`#013`（双层皮肤伤痕 UV 锚点）、`#014`（分层衣着穿脱与半褪露肤）、`#026`（公主 `kaelina` 2D 精绘头模与 640p 多层衣橱）。
 
@@ -46,13 +46,13 @@ date: '2026-12-15'
 - **连续人体 UV 校验码**：`uv_sha256 = 16cc1fc069f18710c12e3d0e8b75b98acf800332bbc4ca67675ba47dc0d5e835`（所有成人档位共用同一张 `1024×1024` 皮肤画纸与 `#013` 伤痕锚点零错位）；
 - **上/下胸围分离测算**：`_measure_mannequin_metrics` 在纯肋骨/胸腔窗口（`torso_mask & |x| < 0.175m`）内分别扫描下胸围（`z_norm ∈ [0.660, 0.695]`）与上胸围（`z_norm ∈ [0.705, 0.745]`），直接输出 `underbust_circumference_m` 与 `bust_underbust_diff_cm`。
 - **单档 `.glb` 体积**：`~914–936 KB`（含 `61` 个 glTF 节点：根/网格 + 52 骨 + 7 挂点）。
-- **默认头身比与舞台同框身高缩放**：每名角色通过 `head_2d_spec.json` / `CHARACTER_EXPRESSION_PROFILES` 声明独立默认头身比（`xiaoan = 6.5`, `kaelina = 7.2`），`full_body` 模式按真实身高 `height_m` 与 `GROUND_FOOT_CELL_Y = 0.916` 地面锚定缩放，确保不同身高角色切换时不悬浮、不裁顶且直观体现身高差。
+- **分角色头身比与舞台同框身高缩放**：小安默认 `6.5` 头身、公主默认 `6.1` 头身（配合 `head_scale_calibration=1.08` 补偿窄脸型）；`full_body` 模式按真实身高 `height_m` 与 `GROUND_FOOT_CELL_Y = 0.916` 地面锚定缩放，确保不同身高角色切换时不悬浮、不裁顶且直观体现身高差。
 
 ### 定标档位实测表（`mannequins/body_presets.json`）
-| Preset ID | 身高 (`min_z=0`) | 上 / 下胸围 (差值) | 腰围 (横宽) | 臀围 (横宽 × 翘深) | 大腿围 / 小腿宽 | 典型设定 (`weight / muscle`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `xiaoan_full` (丰润圆臀 C-cup) | `1.6044 m` | `87.1 / 71.1 cm` (`+16.0 cm`) | `68.2 cm` (`25.0 cm`) | `99.1 cm` (`36.9 × 22.4 cm`) | `60.0 cm / 11.29 cm` | `default 6.5 头身` |
-| `kaelina_curvy` (高挑清瘦紧实 V1.3) | `1.7229 m` | `88.6 / 68.0 cm` (`+20.6 cm`) | `58.8 cm` (`20.9 cm`) | `88.9 cm` (`31.5 × 20.9 cm`) | `49.9 cm / 8.96 cm` | `weight=0.18, muscle=0.42`, `7.2 头身` |
+| Preset ID | 身高 (`min_z=0`) | 上 / 下胸围 (差值 / `bust_height_norm`) | 肩宽 (`z=0.785`) | 颈宽 / 颈围 | 腰围 / 臀围 | 典型设定 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| `xiaoan_full` (丰润圆臀 C-cup) | `1.6044 m` | `87.1 / 71.1 cm` (`+16.0 cm` / `0.745`) | `47.4 cm` | `9.11 / 26.84 cm` | `68.2 / 99.1 cm` | `6.5 头身` |
+| `kaelina_curvy` (高挑窄肩纤颈高胸 V1.3) | `1.7229 m` | `87.4 / 65.6 cm` (`+21.8 cm` / `0.740`) | `41.5 cm` | `7.28 / 22.51 cm` | `58.4 / 88.9 cm` | `weight=0.18, muscle=0.42`, 窄肩 `0.95`, 细颈 `0.92/0.65`, 高胸 `trans-up 0.45`, `6.1 头身` |
 
 ### 复现与扩展命令
 ```bash
