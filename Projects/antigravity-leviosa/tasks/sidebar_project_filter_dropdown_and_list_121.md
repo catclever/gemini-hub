@@ -1,7 +1,7 @@
 ---
 id: sidebar_project_filter_dropdown_and_list_121
 title: 在侧边栏 Conversations 栏右侧增加按项目筛选下拉与原位列表
-status: in_review
+status: completed
 priority: medium
 tags:
 - frontend
@@ -40,3 +40,6 @@ session: conversation://0c71208d-30ee-42a4-a845-b12e787a22ed
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 同步交付轨迹
+- 已合并运行验证并随 `#121`–`#125` 统一同步提交至 `antigravity-leviosa` `main`（Commit `1863e27`，已推送 `origin/main`：`731203d..1863e27`）。

@@ -1,7 +1,7 @@
 ---
 id: wardrobe_archetype_expansion_and_migration_029
 title: 多版型衣橱扩充与物理引擎横向迁移实测（长裤接入+抹胸/水手服/包臀裙/吊带连衣裙）
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe

@@ -1,7 +1,7 @@
 ---
 id: kaelina_2d_art_head_and_cel_wardrobe_parity_026
 title: Stage 4B：公主 Kaelina 2D 精绘头模双发型与手绘赛璐璐衣橱全量齐平
-status: in_review
+status: completed
 priority: medium
 tags:
 - kaelina
@@ -168,3 +168,33 @@ session: conversation://98ada367-14e8-46c9-8be2-a4eaa6df5f19
    - `/opt/homebrew/bin/node --check web/head2d.js web/player.js web/shaders.js` 通过；
    - `.venv/bin/python -m unittest Tests/test_kaelina_head_and_cel_parity_026.py Tests/test_kaelina_dual_hair_web_026.py Tests/test_multiview_head_pack_024.py Tests/test_turntable_and_multi_action_web.py Tests/test_hybrid_2d_head_web.py Tests/test_neck_sway_rig_frontend.py -v`：**35/35 OK (`74.106s`)**；
    - 本地预览台 `http://127.0.0.1:18090/` 在线运行（端口 `18090` 已由 `server.py` 占用提供服务）。
+
+### 公主原版贵气五官还原与 6.5 头身比精调记录（纯 2D 零重烘，服装未改动）
+1. **原版母版五官直接提取复刻**：
+   - 在 [`contracts/build_2d_head_pack.py`](file:///Users/kael/Projects/zoetrope/contracts/build_2d_head_pack.py) 新增 `sync_kaelina_original_expressions_from_master`，直接从公主正脸定稿母版提取/4×超采生成原版直通道透明贴片并同步至 `assets/expressions/kaelina/`：
+     - `iris.png`（256×256）：冷烟紫宝石虹膜 + 深炭紫虹膜外环 + 纯白高光（`bright_hl=1077`）；
+     - `eye_lash_open.png`（256×192）：浓黑微挑眼尾上眼线 + 原版双眼皮折痕 + 平直克制下眼睑（`semi_med_lum=51.3`，零白边）；
+     - `brow_neutral.png` / `brow_regal.png`（256×96）：4× 超采低位利落平直微扬御姐眉；
+     - `mouth_neutral.png` / `mouth_regal.png`（256×128）：原版柔润玫瑰桃唇色 + 下唇高光与冷灰褐下唇影（`semi_med_lum=169.7`）。
+   - 校准正面与 3/4 五官锚点（眼距修正至 `425 / 599`，眉位压低至 `brow_y=508px` 贴近眼睑，`mouth_center=[512.5, 700]`）；将正面 `face_head` 腮红权重由 `0.24` 降至 `0.04`（清透瓷白质感）。
+2. **前端去冗余腮红/双折痕 + 默认头身比收回 `6.5`**：
+   - [`web/head2d.js`](file:///Users/kael/Projects/zoetrope/web/head2d.js)：公主在 `neutral / regal` 默认态不额外叠加 `blush_soft`（保留 `shy / smile` 脸红），并在使用母版提取睫毛贴片时跳过重复绘制程序双眼皮线；
+   - [`web/expressions.js`](file:///Users/kael/Projects/zoetrope/web/expressions.js)、[`web/player.js`](file:///Users/kael/Projects/zoetrope/web/player.js) 与 `assets/heads_2d/kaelina/head_2d_spec.json`：默认头身比由 `6.1` 收回至 **`6.5`**（`head_scale_calibration: 1.04`），修长高挑感回归。
+3. **验证结论**：
+   - `/opt/homebrew/bin/node --check web/expressions.js web/head2d.js web/player.js` 语法通过；
+   - `.venv/bin/python contracts/build_2d_head_pack.py --character kaelina --build-multiview` 重建通过（exit 0），复核 `scratch/kaelina_prod_head_preview.png` 及全部 4 张五官贴片无白边、无杂点；
+   - `.venv/bin/python -m unittest Tests.test_unified_hd_pipeline.TestHybridExpressionPack Tests/test_kaelina_head_and_cel_parity_026.py Tests/test_kaelina_dual_hair_web_026.py Tests/test_turntable_and_multi_action_web.py Tests/test_hybrid_2d_head_web.py Tests/test_neck_sway_rig_frontend.py -v`：**30/30 OK (`50.975s`)**；
+   - 本地预览台 `http://127.0.0.1:18090/` 后台常驻运行中（`task-2989`）。
+
+### 补充修复与验收记录（2026-12-17 · 跨体型上撩通用回退 & 公主默认上衣/吊带 `hem_lift_1..5` 增量重烘）
+- **根因修复**：
+  1. `garments/state_engine.py` (`set_garment_state`)：在网格不携带 `.npz` 布料键（如非小安体型 `kaelina_curvy`）时，回退 `get_state_shape_key_weights(..., use_cloth_morphs=False)`，修复跨体型时盲读小安 `.npz` 键名导致所有 `hem_lift_1..5` / `drop_*` / `waist_tilted_hem_peek` 权重归零冻在 `worn` 的 Bug。
+  2. `garments/character_profiles.py` (`KAELINA_LAYERS`)：补齐公主默认 `top_fitted` 与 `inner_top_camisole` 的 `hem_lift_1..5` 及肩部滑落（`left_shoulder` / `right_shoulder` / `arm_crook` / `half_off`）状态清单。
+- **验证结论**：
+  - 单元测试：`.venv/bin/python -m unittest Tests/test_cloth_morphs.py Tests/test_affordance_axes.py Tests/test_wardrobe_expansion.py` → `32/32 OK (0.461s)`，新增 `test_set_garment_state_cross_body_analytical_fallback_when_cloth_keys_absent` 回归覆盖。
+  - 增量重烘：`kaelina_full_body_turntable_360` 完成 `--only-layers inner_top,bottom,top --skip-existing-atlases --force-prefixes ...`（`uv_ok=True`，保留全部 16 帧 `projected_head_bones` 与 `head_anchors_2d`）。
+  - 像素差异实测（`worn` vs `hem_lift_1..5` 全部由原先 `0px` 恢复单调递增）：
+    - `top_fitted`：`60,798 → 62,720 → 63,693 → 63,998 → 64,396 px`
+    - `bottom_skirt_a_line`：`78,690 → 94,242 → 103,740 → 111,321 → 117,191 px`（`waist_tilted_hem_peek: 242,608 px`）
+    - `inner_top_camisole`：`60,501 → 62,375 → 63,166 → 63,246 → 63,299 px`
+    - `top_puff_sleeve` / `top_sailor_blouse` / `dress_camisole_mini` / `bottom_skirt_pleated_long` / `bottom_skirt_pencil` / `inner_top_tube_top` 全部恢复单调变化并通过渲染抽检。

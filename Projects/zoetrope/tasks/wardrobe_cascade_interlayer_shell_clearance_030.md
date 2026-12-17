@@ -1,14 +1,14 @@
 ---
 id: wardrobe_cascade_interlayer_shell_clearance_030
 title: 全服装层级联壳层防穿模治理（静态基础层 + 层间 BVH 外推 + 压缩态同步）
-status: backlog
+status: completed
 priority: medium
 tags:
 - garments
 - clearance
 - baking
 - quality
-session: null
+session: conversation://98ada367-14e8-46c9-8be2-a4eaa6df5f19
 ---
 
 ## 任务目标与背景
@@ -39,3 +39,22 @@ session: null
 ## 交接上下文
 - 源于 `#026`（`kaelina_2d_art_head_and_cel_wardrobe_parity_026`）验收期间对全衣橱穿模的深度审计；用户选择先按 Option B 收口 `#026`，将本系统性治理归入本任务单独立项推进。
 - 可视化对比参考图：见原排查会话 `scratch/wardrobe_layer_audit.png`。
+
+## 验证结论（2026-12-17 · 双体型全 38/38 相邻层零穿透 + 65/65 生产回归）
+1. **核心落地模块**：
+   - `garments/state_engine.py`：
+     - 新增统一基底余量表 `get_basis_clearance_for_layer`、常量契约（`NON_BODY_CONFORMING_LAYER_IDS` / `TUCKED_TOP_PART_IDS` / `COMPRESSED_UNDER_OUTERWEAR_PART_IDS` / `CASCADE_INNER_DEPENDENCIES`）及 `expand_cascade_build_layer_ids`。
+     - 新增 `clamp_object_basis_outside_inner_shell_bvh`（Pass 1 邻点+内射 + Pass 2 `ray_standoff=0.080m` 反向三角面外推 + Pass 3 `ctx.bone_segments` 抗凹角有限次 `BVHTree.overlap` 消除 + `ref_world_coords` 累计版型保真上限 + 尾置体表保底）及双链分离编排器 `apply_cascade_interlayer_shell_clamps`（保留 Phase 2.1 高腰束衫契约，含 Stage 1 `inner_top_tube_top` 腋下 `51.3mm` 异常凸刺一次性回收，可供 `#028` 实时引擎直接调用）。
+     - 强化 `_deform_puff_sleeve_compressed`（消除泡泡袖 `54.88mm` 后肩褶与水手服 `145.21mm` 领片外角残余）并新增经体表钳制的耦合键 `state_collar_loose_compressed`。
+     - 同步抬升 `GARMENT_STATE_SPECS` / `PART_AFFORDANCE_SPECS` `min_clearance_m`，补齐 `mid_thigh`/`knee_ankle` 4-pass 钳制与 `state_strapless_drop` `(0.35, 0.70)` 弦长清零。
+   - `garments/bake_layered_reels.py`：升级为 `Pass A (全贴身静态/动态层基底 body_bvh 外推) → Pass B (双链级联外推 + 顺次 Shape Keys) → Pass C (全层 UV/零穿模验收)`，增量 `--only-layers` 自动补建所需内层参考网格。
+   - `Tests/test_cascade_shell_clearance_030.py`：5 项纯 Python 契约测试 + 2 项双体型 Blender `bpy` 全衣橱几何/版型保真/4 视角 Reverse-Z WebGL2 深度穿透自动化审计。
+2. **质量实测证据**：
+   - **双体型 Blender 全衣橱三重门禁实测**（`CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1 .venv/bin/python -m unittest Tests/test_cascade_shell_clearance_030.py -v`）：**`7/7 OK (192.795s)`**
+     - `kaelina_curvy` 与 `xiaoan_full` 全部静态基础层（`underwear_top/bottom`、`legwear`、`footwear`、`neckwear`、`gloves_wrist`）及全部动态/组合态（含 `bottom_skirt_*` `mid_thigh`、`inner_top_tube_top` `drop_peek`、`collar_loose_compressed`）均达成 `uv_invariant_passed=True` 且 `zero_clip_passed=True`（0 穿皮顶点）。
+     - 双体型全部 **38/38 组相邻服装组合**（公主 19/19 + 小安 19/19）均达成 **`3d_clips = 0` 且 4 视角（0°/45°/90°/180°）Reverse-Z WebGL2 `interior_vis = 0`**（原水手服×开衫 `672 px`、泡泡袖×开衫 `518 px`、内衣×吊带 `428/72 px`、马甲×开衫 `108 px` 等全部归零）。
+     - Phase 2.1 高腰束衫契约与逐顶点版型保真上限（`inner_top<=13.5mm, bottom<=10.5mm, footwear<=12.5mm, top<=18.0mm, outerwear<=19.0mm`）全部通过。
+   - **合并后全量生产回归**（`ZOETROPE_SKIP_BPY_TESTS=1 .venv/bin/python -m unittest Tests/test_cascade_shell_clearance_030.py Tests/test_cloth_morphs.py Tests/test_affordance_axes.py Tests/test_wardrobe_expansion.py Tests/test_garment_states.py Tests/test_hd_multistage.py Tests/test_kaelina_head_and_cel_parity_026.py -v`）：**`65/65 OK (skipped=2, 47.709s)`**（与同期 `#031` 变更 100% 兼容，无冲突）。
+3. **交付与知识沉淀**：
+   - 合并推广完成并已清理全部 `_task_030` 草稿与 `.bak.py` 临时备份；
+   - 已通过 `knowledge-manager` 沉淀架构规范 `kb/zoetrope_cascade_interlayer_shell_clearance_spec.md` 供 `#028` 实时引擎直接继承复用。

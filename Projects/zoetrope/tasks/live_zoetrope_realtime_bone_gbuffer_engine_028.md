@@ -1,7 +1,7 @@
 ---
 id: live_zoetrope_realtime_bone_gbuffer_engine_028
 title: Live Zoetrope：实时轻量 WebGL2 骨骼 G-Buffer 与自由凹动作引擎（零烘焙方案）
-status: backlog
+status: completed
 priority: high
 tags:
 - live-zoetrope
@@ -9,7 +9,7 @@ tags:
 - realtime-rigging
 - free-posing
 - head-only-2d
-session: null
+session: conversation://bdc605a8-1861-4479-8ab0-eb70c58186f6
 ---
 
 ## 任务目标与背景（Live Zoetrope · 实时骨骼自由摆姿引擎）
@@ -38,3 +38,16 @@ session: null
 - [ ] 7 套 52 骨标准动作 JSON × 连续 360° 自由相机（旋转 + 俯仰）60fps 同时生效且 2D 无颈头模贴合无断缝
 - [ ] 舞台自由拖拽关节凹 Pose（IK/FK）与无极 Shape Key 半褪（0%→100%）交互验收通过
 - [ ] 启动阶段仅先做极简 POC（素体 + 上衣/下裙 + 1 动作/拖拽 + 2D 无颈头模）实机拍板后再全面切主舞台
+
+## 验证结论（Live Zoetrope 实时骨骼 G-Buffer 引擎全链路落地）
+
+1. **分体型 `.glb` + 静态 BVH AO + GPU Morph Target 导出（`garments/export_live_assets.py`）**：
+   - 纯 Python 单测：`.venv/bin/python -m unittest discover -s tests -p "test_live_assets_exporter.py" -v` → **12/12 PASSED (0.032s)**（覆盖 48 射线余弦半球采样、4px 扩边 UV AO 光栅化、贴身薄壳外向法线对齐与掠射过滤、GLB v2 `COLOR_0`/`targetNames` 校验与增量索引合并）。
+   - 实机 Blender 导出：`.venv/bin/python garments/export_live_assets.py --preset all`（29s）及联调 `#031` 后的 `--preset kaelina_curvy`（18.63s），完整产出 `assets/live_parts/xiaoan_full/`（素体 + 26 件部件）、`assets/live_parts/kaelina_curvy/`（素体 + 25 件部件，全部 11 件物理布料服装已达 `cloth=True`）及 `assets/live_parts/live_parts_index.json`，贴身部件 `ao_mean` 正常通透（`underwear_brief=0.890`, `top_fitted=0.965`, `top_puff_sleeve=0.898`）。
+2. **WebGL2 Pass 0 实时骨骼 G-Buffer、自由凹 Pose 与既有回归（`web/live_gbuffer.js`, `web/gltf_loader.js`, `web/player.js`, `web/index.html`, `web/styles.css`）**：
+   - 专项单测：`PYTHONPATH=. .venv/bin/python -m unittest discover -s tests -p test_live_zoetrope_028.py -v` → **9/9 PASSED (0.622s)**（覆盖 `node --check` 语法、Pass 1 `<= 8 samplers`/`UNPACK_PREMULTIPLY_ALPHA_WEBGL = false`/`gl.depthMask(true)` 红线、12-bit UV / 16-bit Reverse-Z / `ANATOMICAL_UV_REGIONS` `Part_ID` 逐位一致性、0%→100% 分段 Morph 插值、解析 2-Bone IK 收敛、5 视角无颈头模投影与 `zoetrope_live_pose_v1` JSON 往返）。
+   - 既有前端回归：`.venv/bin/python -m unittest Tests.test_turntable_and_multi_action_web Tests.test_hybrid_2d_head_web Tests.test_kaelina_dual_hair_web_026 -v && node --check web/player.js` → **18/18 PASSED (0 failures)**，离线 640p 灯筒零回退。
+3. **浏览器实机端到端验收（`http://127.0.0.1:18090/`）**：
+   - WebGL2 浏览器实测 `⚡ 实时骨骼 Live` 模式：**0 Console Errors、0 网络 404**；小安与公主均在 60 FPS 下完成待机/`chin_rest`/`walk_casual` 切换、`3/4 45°`/`背面 180°`/`正面 0°` 2D 无颈头模 5 视角无缝切换、`hem_lift=80%` GPU 实时撩裙与 `🖐️ 拖拽凹造型` 关节点手柄渲染，且已同步补齐镜头按钮 `aria-pressed` 与退出凹造型自动恢复播放体验。
+4. **交付追踪**：
+   - 新增/修改模块已合并至主干工作区 `/Users/kael/Projects/zoetrope` 并清理全部 `.bak` 与 `_task_028` 草稿文件；架构契约已沉淀至 `kb/zoetrope_live_gbuffer_and_per_preset_cloth_morphs_spec.md`。
