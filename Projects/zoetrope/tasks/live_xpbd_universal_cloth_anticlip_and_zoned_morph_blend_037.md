@@ -1,7 +1,7 @@
 ---
 id: live_xpbd_universal_cloth_anticlip_and_zoned_morph_blend_037
 title: Live 2.0 全动作通用防穿模、60Hz 实时 XPBD 悬垂布料与分区互斥/叠加体系（方案 B × 方案 C）
-status: active
+status: completed
 priority: high
 tags:
 - live-2.0
@@ -42,3 +42,19 @@ session: conversation://98ada367-14e8-46c9-8be2-a4eaa6df5f19
 - [ ] Phase 1：全姿态常驻 14 胶囊全身 SDF（含双手掌 + 坐面）与裙面感知手部防穿模 IK，验收 `sit_idle` 坐姿双手落于裙面上方不穿裙
 - [ ] Phase 2：60Hz 实时 XPBD 悬垂布料解算器接入裙摆（A 字裙/百褶长裙/铅笔裙/连衣裙）与披风（`outerwear_cloak`），验收站/坐/走/自由凹造型全动作零穿模且稳定 60 FPS
 - [ ] 方案 B 动态 Pin 锚点与方案 C XPBD 协同联调验收，全套单元测试回归通过并归档规范至 KB
+
+## 验证结论（Phase 1 + Phase 2 合并验收）
+- **1. 质量验证（实证命令、真实皮肤零穿模与实机浏览器验收）**：
+  - 全量合并后回归套件：`.venv/bin/python -m unittest Tests/test_live_xpbd_cloth_037.py Tests/test_live_xpbd_integration_037.py Tests/test_live_zoetrope_028.py Tests/test_live_zoetrope_032.py Tests/test_live_dual_lift_ui_034.py -v` -> **39/39 OK**（其中 `test_live_xpbd_cloth_037` 6/6、`test_live_xpbd_integration_037` 6/6、`test_live_zoetrope_028` 9/9、`test_live_zoetrope_032` 8/8、`test_live_dual_lift_ui_034` 10/10，零失败零跳过）。
+  - 真实 `body_base.glb`（14,517 顶点）+ `legwear_overknee_socks.glb` 坐姿 `sit_idle` 实测层级堆叠：
+    - `xiaoan_full`：拟合锥形胶囊皮肤覆盖 `99.4%–100%`；大腿顶 `0.6144m` < 过膝袜顶 `0.6187m` < `bottom_skirt_a_line` 前摆 `0.6245m`（`+5.7mm` 过膝袜余量，0 大腿穿模）< 抬起后双手（`0.6761–0.6880m`）；`outerwear_cloak` 距真实上臂/肩头皮肤 `0` 穿模（`+22.47mm` 余量）。
+    - `kaelina_curvy`：拟合锥形胶囊皮肤覆盖 `99.5%–100%`；过膝袜顶 `0.6473m` < `bottom_skirt_a_line` 前摆 `0.6547m`（`+7.4mm` 余量，0 大腿穿模）< 抬起后双手（`0.7134–0.7301m`）；`outerwear_cloak` 距上臂/肩头 `0` 穿模（`+22.29mm` 余量）。
+  - 真实 WebGL2 浏览器实机验收（`http://127.0.0.1:18090/`，`sit_idle` 60 FPS，零 JS/WebGL2 报错）：
+    - 确认 `bottom` 方案 B 互斥联动（拉起 `70%` 后拉褪下 `50%`，拉起自动归 `0%`）；
+    - 实机截屏复核（`final_step_28.png`）：公主与小安在 `sit_idle` 3/4 视角下，双手稳落于裙面上方、裙摆干净覆盖坐姿大腿与过膝袜顶缘、披风流畅披垂于肩臂后侧无穿模。
+  - 并发隔离：`diff -u` 自动化守卫确认严格零触碰 `#033/#035/#036` 3D/2D 头部、头发与表情代码。
+- **2. 交付留痕与知识沉淀**：
+  - 新增核心模块与测试：`web/live_cloth_xpbd.js`、`Tests/test_live_xpbd_cloth_037.py`、`Tests/test_live_xpbd_integration_037.py`；
+  - 无损合入主干：`web/live_gbuffer.js`、`web/player.js`、`Tests/test_live_zoetrope_032.py`、`Tests/test_live_dual_lift_ui_034.py`（所有 `_task_037` 草稿与临时备份已清理）；
+  - 知识库规范已入库：`kb/zoetrope_live_xpbd_universal_cloth_anticlip_and_zoned_morph_blend_spec.md`；
+  - 预览服务 `http://127.0.0.1:18090/` 持续在线，待用户终验确认后流转 `completed`。

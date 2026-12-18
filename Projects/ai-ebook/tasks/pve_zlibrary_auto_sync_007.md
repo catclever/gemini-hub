@@ -1,7 +1,7 @@
 ---
 id: pve_zlibrary_auto_sync_007
 title: PVE Dockge 部署 Z-Library 账号自动拉书同步服务
-status: in_review
+status: completed
 priority: high
 tags:
 - pve
@@ -53,3 +53,7 @@ session: conversation://bc6171c5-9d96-41c6-af22-c982ebd2c62d
 ### 增量功能验收（`ZLibraryModelList` 书单解析 + 列表分页）
 - 单测与语法校验：`node --check`（JS syntax OK）+ `unittest` **15 passed, 0 failed** (`0.150s`)。
 - PVE 线上热更新：已完成重构并重启 `zlib-sync`（`/opt/stacks/zlib-sync`），Mac 直连 `http://172.16.51.7:5152/api/health` 返回 `{"status":"ok","service":"zlib-sync"}`，首页已包含分页栏（`paginationBar`，默认每页 10 本，可选 10 / 20 / 50 本）。
+
+### 最终实测验收（2026-12-18）
+- Z-Library 账号拉书与清仓调度实测跑通：`2026-12-17 23:35–23:42` 已自动拉取 10 本书落盘 `/mnt/pve/hdd-storage/CyberData/books/zlibrary/`（约 230 MB）。
+- `zlib-sync` 触发 Kavita 扫盘实测返回 `{'triggered': True, 'skipped': False, 'reason': 'ok', 'target': 'all', 'error': None}`。

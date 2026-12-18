@@ -9,3 +9,4 @@
 - [内存凭据未释放与宽松匹配导致运行时串账号](in_memory_token_persistence_and_account_crosstalk.md): 切换账号未重启 Language Server 会导致 Go 进程内存持续驻留旧账号 Token 与配额单例缓存，产生严重的运行时串账号现象；同时 getActiveAccountInfo 宽松 OR 匹配存在跨文件混淆风险。
 - [TaiChi Worker Base64 Query 参数未 URL 解码导致字节流移位损毁](taichi_raw_query_base64_corruption.md): TaiChi Worker 传入未解码 query 参数时直接对 Base64 做 Buffer.from 会跳过 % 并吞入 2B/2F/3D，引发 6-bit 移位与 U+FFFD 文件损毁。
 - [TaiChi Worker 模块级内存状态在 nocache=1 下被清空导致分块写盘静默失效](taichi_worker_nocache_chunk_session_loss.md): TaiChi nocache=1 会重载 Worker 模块清空模块级 CHUNK_SESSIONS，导致分块保存永远停在 received=1 且返回 done:false 却被前端误判为成功。
+- [跨脚本 MutationObserver 永动机死循环与全文档样式重写风暴](mutation_observer_perpetual_loop_and_style_thrashing.md): 注入脚本无条件写 textContent 与 <style>.textContent 引发跨脚本 MutationObserver 永动机死循环及同步回流风暴，导致空载 Renderer 105% CPU 与严重掉电的排查复盘与防坑铁律。

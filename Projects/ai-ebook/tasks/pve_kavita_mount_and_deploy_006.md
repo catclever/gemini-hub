@@ -1,7 +1,7 @@
 ---
 id: pve_kavita_mount_and_deploy_006
 title: PVE LXC 107 挂载书库目录并部署 Kavita 阅读服务
-status: in_review
+status: completed
 priority: high
 tags:
 - pve
@@ -31,3 +31,7 @@ session: conversation://bc6171c5-9d96-41c6-af22-c982ebd2c62d
 2. **交付与环境流向**：
    - PVE LXC `107 DepotShip` (`172.16.51.7`) `/opt/stacks/kavita/compose.yaml` 已上线（Dockge 可直接管理），暴露端口 `5151:5000`，运维手册已沉淀至 `kb/playbook.md`。
    - 待公主在浏览器访问 `http://172.16.51.7:5151` 完成管理员账号初始化并创建指向 `/books` 的书库后即可最终关闭本任务。
+
+### 最终实测验收（2026-12-18）
+- 公主已完成 Kavita 管理员初始化及书库配置（`Library` ID `1`，扫描目录 `/books`）。
+- 实测 `zlib-sync` 通过新配置的 Kavita API Key 触发扫盘成功（`{'triggered': True, 'reason': 'ok', 'target': 'all'}`），Kavita 数据库 `Series count` 已从 4 增长至 25（包含 `/books/zlibrary` 与 `/books/onedrive`）。

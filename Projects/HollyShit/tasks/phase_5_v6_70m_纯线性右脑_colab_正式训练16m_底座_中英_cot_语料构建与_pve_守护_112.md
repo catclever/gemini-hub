@@ -127,3 +127,11 @@ session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
   - `[WHITENER]`：`#098` 左脑锁坐标 OK，`Principal-128 EVR=78.1%`, `PR=81.04`, `ortho_err=1.33e-15`；
   - `[p5_v6] step 1/100000 | total=51.7357 mic_f=23.3899 mac_f=22.8678 nt=1.0151 ptr=1.6320 gate=0.6676 pi=0.429 sel=1.8288 H=1.384 lr=1.50e-07`。
 - **当前账单与风控**：余额 `979.71 CU`、`Usage rate: 2.73/hr`、`Active assignments: 1`；PVE 无人值守托管中（注意 GCP `Testing` 模式 `refresh_token` 有效期至 `2026-12-24 12:36 BJT`，跨周前提醒用户续授或发布）。
+
+### 2026-12-18 12:56 BJT 用户指令暂停 Colab L4，保留 Step 7,000 断点与 CoT v6 诊断结论
+- 已按用户要求停止 PVE 守护（`PID 1334244`）并销毁 Colab L4 会话 `holly_p5_v6_reasoning_1p6m`：确认 `No active sessions found on server.`、`Active assignments: 0`、`Usage rate: 0.00/hr`，当前余额 `3401.22 CU`（累计稳跑至 `step 7,000+`，Drive 完整保留 `step 7,000` `resume_phase5_v6_reasoning.pt` `823.87 MB`）。
+- 本地 `step 7,000` 双语 6 题闭环试听 + `force_zero_think=True` 对照揭示 `reasoning_cot_v6.jsonl` 三大问题：
+  1. `build_think_beats()` 对长 CoT 分桶跳抽 `<=12t` 残片导致断头公式（如 `gives 4a +`、`= 19 => 4a +`、`所以总共是17+1.4=`），模型实测复现 `0以125+30= | 40+125=`、`x1(2 =`；
+  2. `Belle-0.5M-CN`（52k 条）将普通多段回答强拆为伪 `<think>`，污染 `need_think`（哈希表 `p_think=0.779`）；
+  3. 缺少 `#109b` 对齐的指针锚定连续因果短链。
+- 暂停等待用户审阅上述诊断后拍板 CoT v6.1 重塑与后续重训策略。
