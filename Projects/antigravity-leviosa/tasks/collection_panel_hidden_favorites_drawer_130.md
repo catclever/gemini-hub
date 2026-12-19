@@ -23,3 +23,7 @@ session: conversation://0c71208d-30ee-42a4-a845-b12e787a22ed
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论
+- **质量验证**：`node --check web/collection_panel.js` 与 `test_hidden_favorites_130.mjs`（`ALL_TASK_130_TESTS_PASSED`）全部通过；CDP 实机往返验证确认隐藏收藏保持侧边栏隐藏/自动归档豁免，角标 `#leviosa-collection-badge` 与 `#lcp-count-pill` 不计入隐藏项，下置分割线稳定显示极简文案 `hidden` 且默认收起。
+- **交付轨迹**：已同步至 `antigravity-leviosa`，Commit `6a0bac9`（`main -> origin/main`：`3f6e5fb..6a0bac9`）。

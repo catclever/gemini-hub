@@ -25,3 +25,7 @@ session: conversation://0c71208d-30ee-42a4-a845-b12e787a22ed
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论
+- **质量验证**：`node --check web/sidebar_project_filter.js` 与 `test_row_kebab_129.mjs`（`7 passed, 0 failed`）全部通过；CDP 实机验证确认悬浮仅露出单一 `⋮` 按钮、点击弹出横向紧凑三图标操作条（`86×32`，`flexDirection: row`，含收藏/归档/删除 `24×24` 按钮）。
+- **交付轨迹**：已同步至 `antigravity-leviosa`，Commit `6a0bac9`（`main -> origin/main`：`3f6e5fb..6a0bac9`）。
