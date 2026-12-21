@@ -38,3 +38,8 @@ session: conversation://0a7d62d0-1113-4047-aef5-4d60568a3dbd
 ### 3. 追加本地残留清理
 - 已删除死文件：`~/.gemini/.accounts/oauth_clients.json`（保留 `kaelina1029@gmail.com.json` 与 `saint.archangel.satan@gmail.com.json`）。
 - 已删除 `~/Library/Application Support/Antigravity/User/globalStorage/state.vscdb.backup.[0-9]*` 共 **104** 个切号时间戳备份，释放 **335.6 MB**（保留 `state.vscdb`、`state.vscdb.backup` 与 `storage.json`）。
+
+### 4. 最终残留清理与远端推送
+- 已删除 `~/.gemini/.accounts/kaelina1029@gmail.com.json` 与 `~/.gemini/.accounts/saint.archangel.satan@gmail.com.json`（目录现已清空）。
+- 已删除 `taichi/apps/com.google.antigravity/web/main.bak.js` 与 `taichi/apps/com.google.antigravity/web/archives/lost_conversations_fts_backup_20261127.json`。
+- 已推送提交 `485bb47` 至 `origin/main`（`a59e2fb..485bb47 main -> main`，并已设置 `main` 跟踪 `origin/main`）。

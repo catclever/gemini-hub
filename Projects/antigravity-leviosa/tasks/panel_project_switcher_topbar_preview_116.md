@@ -2,7 +2,8 @@
 id: panel_project_switcher_topbar_preview_116
 title: Support quick project switching in Kanban panel with temporary topbar theme
   preview and auto-restore on close
-status: in_review
+status: completed
+completed_at: 2026-12-20T16:05:45.133Z
 priority: medium
 tags:
 - panel

@@ -1,7 +1,7 @@
 ---
 id: fix_bugu_search_repulsion_and_keyword_sync_237
 title: 修复触发 bugu 时搜索排斥挤走新卡及关键词同步断链导致候选列表不可见
-status: active
+status: in_review
 priority: high
 tags:
 - bugfix
@@ -30,3 +30,17 @@ session: conversation://236a5cd6-53dc-4ca7-922f-db50aa9ca654
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论
+
+### 1. 质量验证（PVE 合并后全量实测）
+- **前端全量单测**：`cd /root/Projects/Finnegan/frontend && npm test` → **399/399 passed**（110 suites，0 fail）。
+- **前端类型巡检与定向复测**：`npm run check` 排查出 `paramCandidateEngine.ts:159` 存在 `getCardTime(b.card)` 笔误（Tier 3 排序失效），已直接修正为 `getCardTime(b) - getCardTime(a)` 并复跑 `node --test src/lib/paramCandidateEngine.test.ts` → **12/12 passed**；本次修改文件无新增 `svelte-check` 错误。
+- **前端生产构建**：`npm run build`（Vite）→ **PASS**（136 modules transformed，0 errors）。
+- **Go 后端单测**：
+  - `go test -race ./core/watcher` → **PASS**（1.015s）；`go test -v ./core/watcher` → `TestWatcherKeywordsWriteBeforeInitialHashEmitsModified` 等 3/3 **PASS**。
+  - `go test .` → **PASS**（32.872s，覆盖 `app_events_test.go` 等根包用例；注：`go test -race ./...` 仅报出既有历史测试 `note_card_test.go`/`unify_keywords_test.go` 的 `GlobalWatcher.Initialize` 竞态及 `plugins/agora` 宿主机 `GEMINI_API_KEY` 干扰，与本次改动无关）。
+
+### 2. 交付轨迹
+- 已完成 16 份文件合入（15 份原始文件已备份至 `/tmp/finnegan_task_237_bak/`，新增 `frontend/src/lib/cardCapture.test.ts`），草稿已清零，Mutagen 已 flush 同步至 PVE `/root/Projects/Finnegan`。
+- 待用户实测验收后执行 macOS 打包安装及 PVE Git Commit。
