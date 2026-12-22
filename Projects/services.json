@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "stage",
+      "project": "zoetrope",
+      "name": "舞台预览",
+      "target": "local",
+      "cmd": ".venv/bin/python server.py --host 127.0.0.1 --port 18090",
+      "cwd": "/Users/kael/Projects/zoetrope",
+      "port": 18090,
+      "url": "http://127.0.0.1:18090/",
+      "group": "preview",
+      "pinned": false
+    }
+  ],
+  "configs": []
+}

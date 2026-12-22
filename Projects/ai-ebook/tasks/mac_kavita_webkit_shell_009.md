@@ -1,7 +1,7 @@
 ---
 id: mac_kavita_webkit_shell_009
 title: AiEbookApp 重构：WKWebView 内嵌 Kavita 阅读壳与 rclone 书库管理双模式
-status: in_review
+status: completed
 priority: medium
 tags:
 - mac

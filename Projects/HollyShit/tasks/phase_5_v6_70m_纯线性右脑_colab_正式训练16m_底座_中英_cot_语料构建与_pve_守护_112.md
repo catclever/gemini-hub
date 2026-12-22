@@ -135,3 +135,15 @@ session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
   2. `Belle-0.5M-CN`（52k 条）将普通多段回答强拆为伪 `<think>`，污染 `need_think`（哈希表 `p_think=0.779`）；
   3. 缺少 `#109b` 对齐的指针锚定连续因果短链。
 - 暂停等待用户审阅上述诊断后拍板 CoT v6.1 重塑与后续重训策略。
+
+### 2026-12-22 里程碑：GCP OAuth 永久生产态发布 & `p5_v6_base_no_cot` (7k -> 17k) 续训发车
+- **v5 10k vs v6 7k (0-think) 同题 12-Prompt 实测**：v6 7k 读题忠实度显著优于 v5 10k（`#3` 消除胡编、`#4` 拉回主体事实、`#8` 对齐结构），但受限于 7% 进度及 28% 独白 CoT 对共用门控的抑制，12 题 `max_pi = 0.066–0.686` 均未触发 `0.80` 精确拷贝。拍板暂剥离 CoT（`--cot_mix_ratio 0.0`），从 `7k` 断点续训至 `17k`（`--eval_every 5000`）做中期验收。
+- **GCP OAuth 永久化**：创建公开静态页仓库 `catclever/oauth-pages`（`oauth.cathouse.host` CNAME -> `catclever.github.io`），将 `archangel-satan` (`gemini-cli`) 切换至 **In production**；PVE 与 Mac 两端 `gdrive_catclever` / `gdrive_kaelina` 共 4 个槽位全部重授权并经 Drive API 实测验证为永久生产态 token。
+- **PVE 守护发车**：服务端拷贝 `step 7,000` 断点至独立目录 `gdrive_catclever:hollyshit/checkpoints/p5_v6_base_no_cot/`（保留原 `p5_v6_reasoning_1p6m` 快照），启动 `/root/colab_staging/_tasks/holly_p5_v6_base_no_cot_v1/driver_p5_v6_base.sh`（PID `1697190`，纯 Python Drive REST v3，`--cot_mix_ratio 0.0 --eval_every 5000 --max_steps 100000`，至 `step 17,000` 自动落盘停机归零）。当前前 4 轮均遇 `503 Service Unavailable`（池满载），持续退避抢机中。
+
+### 2026-12-22T23:20+08:00 暂停记录（用户思考右脑机制，主动停机）
+- **停止状态**：PVE 守护 `driver_p5_v6_base.sh`（PID `1697190`/`1697179`）已终止；Colab 会话 `holly_p5_v6_base_no_cot` 已 `stop`，实测确认 `No active sessions`、`Usage rate: 0.00/hr`、`Active assignments: 0`、余额 **`3373.83 CU`**。
+- **保留产物（`gdrive_catclever:hollyshit/checkpoints/p5_v6_base_no_cot/`）**：
+  - `resume_phase5_v6_reasoning.pt`（`823,896,657 B`，`step 12,500`；日志最新到 `step 12,800`: `total=8.7434, mic_f=3.3526, mac_f=3.4722, ptr=0.5035, gate=0.2812, pi=0.273, sel=1.5708`）
+  - `phase5_v6_reasoning_step_010000.safetensors`（`274.85 MB`）+ `eval_step_010000.md/.json`（`micro_raw=0.556, micro_wht=0.360, EntRec=10.5%, CL RT=0.866, SemR@1=54.2%, NonStut=99.9%`）
+  - `principal_basis_v6.pt`（原始 `7k/7.5k` 含 CoT 快照仍完整保留于 `p5_v6_reasoning_1p6m/`）。

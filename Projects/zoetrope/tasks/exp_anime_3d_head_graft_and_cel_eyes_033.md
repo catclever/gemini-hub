@@ -1,7 +1,7 @@
 ---
 id: exp_anime_3d_head_graft_and_cel_eyes_033
 title: 实验（路线 B）：嫁接纯正日系二次元 3D 精模头与实时表情/瞳孔 Morph 体系
-status: in_review
+status: completed
 priority: medium
 tags:
 - experimental
@@ -40,3 +40,6 @@ session: conversation://bdc605a8-1861-4479-8ab0-eb70c58186f6
 ### 2. 交付追踪（Delivery Trace）
 - 核心改动文件：`garments/build_anime_head_3d.py`、`web/shaders.js`、`web/live_gbuffer.js`、`web/player.js`、`web/index.html`、`web/styles.css`、`Tests/test_anime_head_3d.py`、`Tests/test_anime_head_3d_web_033.py`
 - 已同步注册 `assets/live_parts/live_parts_index.json`，本地预览服务 `http://127.0.0.1:18090/` 已就绪待验收（`in_review`）。
+
+## 结项备注
+- **已由 `#036`（小安完整 3D 精模头）与 `#038`（凯琳娜完整 3D 精模头）替代并闭环**：本任务完成的前端 `3d_anime` 渲染链路与切换入口已被完整沿用并升级为 Hunyuan3D-2mv 精模头 + 实时动态表情方案。

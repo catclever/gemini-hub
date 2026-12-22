@@ -1,7 +1,7 @@
 # Knowledge Base Index
 
 - [LSA-Cartridge v2 双后端统一架构与卡带协议规范](v2_dual_backend_architecture.md): LSA-Cartridge v2 对称双后端（MLX + PyTorch/CUDA）核心架构规范：Qwen-Scope SAE 三级去偏切片、b_dec 中心化折叠、保残差 Soft Clamping 与两阶段 Top-128 KL 蒸馏协议（已移除 v1 卡带兼容）。
-- [Cartridge 研发与测试运维手册 (Playbook)](playbook.md): Cartridge v2.6 标准环境管理、207 项全量单测、BookSoulLedger + Mode A/B forge.py 制卡总管线、胶囊两阶段炼囊及 play/compare/evaluate 运行手册。
+- [Cartridge 研发与测试运维手册 (Playbook)](playbook.md): Cartridge v2.6 标准环境管理、226 项全量单测、BookSoulLedger + Mode A/B + ConceptAtlas v2 forge.py 四槽制卡总管线、胶囊两阶段炼囊及 play/compare/evaluate 运行手册。
 - [Soft Prompt KL 蒸馏流形超球壳锚定规范](kl_manifold_sphere_anchoring.md): Stage B Top-K KL 蒸馏中必须设置 AdamW(weight_decay=0.0) 并启用保角超球壳信赖域投影 [(1-b)r_0, (1+b)r_0]，防止温度放大梯度导致 Soft Token 径向漂移。
 - [方案 A：LSA-Cartridge v2.1 活体书魂卡带与上游母炉接入规范](scheme_a_v2_1_living_cartridge_spec.md): 定义方案 A（Cartridge v2.1 活体书魂卡带）架构、上游 Qwen3-8B 双层母炉资产路径、三项必改数学协议（b_dec 分流、双向逻辑、动态门槛敏化 theta_t）及四类卡带同炉混搭规格。
 - [Instruct 基座 RLHF 大纲排版壳病灶与在线照准规（Alidade）破壳路线](rlhf_markdown_shell_and_opening_trajectory.md): 更新 Cartridge KB：定案以 invoker #018 在线语境门控照准规（Alidade）作为机身散文离合器，取代纯静态软提示词常驻方案，解决正交技术误伤与长对话 KV 稀释问题。
@@ -16,3 +16,4 @@
 - [BookSoulLedger 统一书魂母库协议与 Slot 2/3 双槽派生规范 (#034)](unified_book_soul_ledger_dual_slot_spec.md): 定案「读一遍书填满两个槽」BookSoulLedger v1 统一书魂母库契约、Slot 2/3 双投影规则、基于 #032 345 句《小王子》的零重挖扩量 Pack (LittlePrince_attitude_v2)，及 invoker 实载兼容边界。
 - [Cartridge v2.6 零合成 Slot 2 × Slot 3 Value Forest 解耦共栖架构与实机验收规范 (#033)](slot2_slot3_v2_6_decoupled_cohab_spec.md): 定案 Cartridge v2.6 零合成 Slot 2 (#043/#046) × 零-SAE Slot 3 Value Forest / Token-0 (#049/#050 v2) 解耦共栖架构、Mode A/B 演进动因与实机表现对照、Manifest v2.6 硬校验及 Qwen3-8B 8-bit MLX 实机验收基线。
 - [Slot 4 Concepts v2 (concept_atlas_v2_4) 万胶囊图谱引擎与双后端运行时规范 (#035)](slot4_concepts_v2_atlas_runtime_spec.md): 定案 Cartridge Slot 4 Concepts v2 (concept_atlas_v2_4) 万胶囊图谱引擎（Aho-Corasick + packed_csr_v1 BLAS GEMM，5k 胶囊 0.261 ms/轮）、零 FAQ 编译器、三项真机排序/容量/Co-Pull 调优、双后端单次共拼隔离、Pre-Assistant WMT21 PPL 门禁及 play/compare /concepts explain 规范 (#035)。
+- [LSA-Cartridge v2.6 四真槽全活体阶段性里程碑与实机体检基线 (2026-12-22)](project_milestone_v2_6_snapshot.md): 记录 Cartridge v2.6 四真槽全活体阶段性里程碑、226/226 全量单测、首张四槽完全体《小王子》门禁及 256-tok 真机实测短板，以及仓库卫生审计债务。

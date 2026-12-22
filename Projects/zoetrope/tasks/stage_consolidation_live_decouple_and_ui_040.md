@@ -1,7 +1,7 @@
 ---
 id: stage_consolidation_live_decouple_and_ui_040
 title: 舞台整合 Phase 2+3：Live 零 2D 解耦、player.js 模块拆分与唯一控制面 UI 重构
-status: in_review
+status: completed
 priority: high
 tags:
 - stage-consolidation

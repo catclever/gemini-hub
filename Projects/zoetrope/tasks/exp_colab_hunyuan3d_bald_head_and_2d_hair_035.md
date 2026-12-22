@@ -1,7 +1,7 @@
 ---
 id: exp_colab_hunyuan3d_bald_head_and_2d_hair_035
 title: Colab Hunyuan3D-2mv 小安纯 3D 光头生成与 2D 精绘头发嫁接实验
-status: in_review
+status: completed
 priority: high
 tags:
 - experimental
@@ -43,3 +43,6 @@ session: conversation://bdc605a8-1861-4479-8ab0-eb70c58186f6
 - 前端 `hair_mode: "2d_overlay"` 2D 精绘头发夹层接入：`web/live_gbuffer.js`、`web/player.js`
 - 资产注册更新：`assets/live_parts/live_parts_index.json`、`assets/live_parts/xiaoan_full/{anime_head_3d.glb,anime_head_sheet.png,anime_head_surf.png,ao/anime_head_3d_ao.png}`
 - 本地预览舞台 `http://127.0.0.1:18090/` 已定格在 `小安 3/4 45°` 待验收（`in_review`）。
+
+## 结项备注
+- **已由 `#036`（小安完整 3D 精模头）与 `#038`（凯琳娜完整 3D 精模头）替代并闭环**：实验验证了纯 3D 光头 + 2D 贴发方案在多视角转头时头发易离头飘浮，故后续统一演进为 Hunyuan3D-2mv 完整雕塑头（含发）+ 2-区域 UV 动态手绘表情管线。

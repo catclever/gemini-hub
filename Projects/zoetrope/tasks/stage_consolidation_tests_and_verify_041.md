@@ -1,7 +1,7 @@
 ---
 id: stage_consolidation_tests_and_verify_041
 title: 舞台整合 Phase 4：全量单测适配、整合专项回归与浏览器实测验收
-status: in_review
+status: completed
 priority: high
 tags:
 - stage-consolidation

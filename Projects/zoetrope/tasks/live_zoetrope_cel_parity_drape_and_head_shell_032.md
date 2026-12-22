@@ -1,7 +1,8 @@
 ---
 id: live_zoetrope_cel_parity_drape_and_head_shell_032
 title: Live Zoetrope 2.0：实时穿脱动态褶皱与骨骼重锚定、细分 2x 超采样及 2D 头 3D 椭球深度壳联动
-status: in_review
+status: completed
+completed_at: 2026-12-22T09:27:18.459Z
 priority: high
 tags:
 - live-zoetrope-v2
