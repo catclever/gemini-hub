@@ -1,6 +1,6 @@
 ## [Global]
-**Environment**: **PVE-Native**. All heavy development tasks MUST be delegated to PVE remote agents using the `pve-dispatch` skill.
-**Thin-Client Git**: The local Mac is a "Dumb Editor" mirrored to the PVE. Do NOT force initialize `git init` locally at the root level. All Git operations (status, commit, history) MUST be delegated exclusively to the remote PVE sub-agents.
+**Environment**: **PVE-Native** (PVE runs tests/dev workloads via Mutagen sync). All heavy development tasks may be delegated to PVE remote agents using the `pve-dispatch` skill.
+**Git Topology**: Mac is the **single authoritative Git source** for sub-projects synced with `Ignore VCS mode: Ignore` (including `amber`, `llm_json`, `ruby_llm`, etc. — do NOT initialize `.git` on PVE for these sub-projects). Do NOT force initialize `git init` at the root `ruby_lab` container level.
 **Multi-Repo Architecture**: The root `ruby_lab` directory is a container. Each sub-project (like `amber`, `ruby_llm`, etc.) MUST remain an independent git repository. Do NOT initialize a git repo in the root folder. Maintain this logic for all future sub-projects.
 
 ## [Main Agent]

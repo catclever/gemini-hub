@@ -1,7 +1,8 @@
 ---
 id: fix_sidebar_filter_cold_start_row_height_overlap_148
 title: 修复侧边栏项目筛选冷启动行高测算锁死导致对话列表重叠 Bug
-status: in_review
+status: completed
+completed_at: 2026-12-23 03:27:56.970000+00:00
 priority: high
 tags:
 - bugfix

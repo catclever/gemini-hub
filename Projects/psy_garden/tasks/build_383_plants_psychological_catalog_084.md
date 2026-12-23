@@ -1,7 +1,7 @@
 ---
 id: build_383_plants_psychological_catalog_084
 title: 构建全量 383 种植物心理档案 (plants_catalog.yml) 与首批 21 句纯中性主题样句
-status: in_review
+status: completed
 priority: high
 tags:
 - ai
@@ -44,3 +44,11 @@ session: conversation://4918d3a5-2cfb-4019-a8c1-61427267ae8e
   - `Tests/test_plants_catalog_task_084.py`
 - 未改动受保护文件：`src/assets/plants/manifest.json`、`src/styles.css`、`tools/root_anchor_calibrator.py`。
 - 尚未提交 Git（待确认验收合并）。
+
+### 3. V2 双层语义升级与转正验收
+- 增量补齐第 2 层「花语与人类心理意象层」（`floriography_tags` + `symbolic_meaning`）：`tools/.venv/bin/python tools/build_plants_catalog_task_084.py --enrich-floriography --batch-size 20 --max-workers 6 --max-retries 4` -> Attempt 1/4 全量完成 **383/383** 种（耗时 1m37s，`schema_version: 2`，第 1 层客观生物机制字段原样保留未改动）。
+- 单元测试（含第 2 层反商业贺词校验与 Ruby Psych 往返解析）：`tools/.venv/bin/pytest -v Tests/test_plants_catalog_task_084.py` -> **`7 passed in 0.60s`**。
+- 已转正落盘至规范路径（`_task_084` 草稿已清理，复用上述单测证据）：
+  - `ai/data/plants_catalog.yml`
+  - `tools/build_plants_catalog.py`
+  - `Tests/test_plants_catalog.py`

@@ -1,7 +1,7 @@
 ---
 id: v2_6_repo_hygiene_docs_upgrade_and_git_sync_036
 title: v2.6 仓库卫生整理、单测解耦、文档升级与 Git 阶段性提交
-status: in_review
+status: completed
 priority: medium
 tags:
 - hygiene

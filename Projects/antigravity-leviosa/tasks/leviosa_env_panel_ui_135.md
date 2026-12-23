@@ -1,7 +1,7 @@
 ---
 id: leviosa_env_panel_ui_135
 title: 实现 Leviosa 侧边栏底部服务管理按钮与极简毛玻璃面板
-status: in_review
+status: completed
 priority: high
 tags:
 - ui

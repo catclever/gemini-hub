@@ -2,3 +2,7 @@
 
 - [端侧非对称动态稀疏架构与任务自适应规律](asymmetric_sparsity_architecture.md): 端侧非对称动态稀疏核心架构、四条实验支线、任务自适应稀疏曲线规律与虚构文本评测规范。
 - [Illmined 运维与实验执行手册 (Playbook)](playbook.md): Illmined 项目 uv 环境管理、离线聚类校准、四条稀疏推理支线运行、评测基准与 Git 同步标准操作手册。
+- [Qwen3 结构化真剪枝实证铁律与校准规范](qwen3_structural_pruning_laws.md): Qwen3 结构化真剪枝三大实证铁律（BOS 注意力汇保护、残差 Putri 岭回归防过拟合、ChatML 非思考边界校准）与 MLX 64对齐 4-bit 落盘规范。
+- [结构化剪枝帕累托对照、ABBA 配对测速与三档消融定论](pruning_pareto_and_ablation_findings.md): Qwen3-1.7B 防噪严格评测（500 HellaSwag / 16K PPL / Holdout ICL / ABBA 配对测速）、纯量化帕累托对照与三档剪枝消融实证定论。
+- [Qwen3-8B 3D 物理剪枝与纯量化帕累托实证结论](qwen3_8b_pruning_empirical_verdict.md): Qwen3-8B 严格 5D 评测与 ABBA 配对测速帕累托实证结论：y_rms 离群值陷阱修复（PPL 24.85 -> 20.33）、纯 3-bit 量化 vs Training-free 结构剪枝的真实速度/质量分界及阶段二战略指引。
+- [Apple Silicon MLX 无损 Suffix N-gram (PLD) 自投机实证结论](self_speculative_pld_apple_silicon_findings.md): Apple Silicon MLX 零开销 Suffix N-gram (PLD) 无损自投机 6 场景 ABBA 实证：代码重构 +19%~20%、RAG +6.5%~23.6%（二级火箭叠加达 ~1.35x-1.39x）、36/36 试验 0 FAIL，并确立 Metal 4-bit 并行验证 acc/hit>=2.0 盈亏平衡线与低复用场景边界。

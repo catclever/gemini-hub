@@ -1,7 +1,7 @@
 ---
 id: leviosa_env_panel_configs_and_footer_switcher_147
 title: 实现服务面板右下角服务/配置切换区域及配置文件直达编辑
-status: in_review
+status: completed
 priority: high
 tags:
 - ui

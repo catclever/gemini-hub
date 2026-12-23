@@ -1,7 +1,7 @@
 ---
 id: gemini_share_note_distill_frontend_236
 title: 实现 OmniBar :note 双路径录入与 NoteCardBody 源链接回跳
-status: in_review
+status: completed
 priority: high
 tags:
 - frontend
@@ -42,3 +42,5 @@ session: conversation://e6fbcc67-6293-413a-b45b-48412749ee26
    - `npm run build`（`vite build`）：退出码 0，136 modules 转换与 Svelte DOM 编译通过，产出 `dist/assets/index.b632ddc9.js`。
 2. **交付追踪**：
    - 6 份前端文件（`webcapture.ts`、`webcapture.test.ts`、`cardCapture.ts`、`OmniBar.svelte`、`NoteCardBody.svelte`、`App.svelte`）已合并至主工作区并同步 PVE，待用户在 macOS 客户端实测验收后标记 `completed`。
+
+- **用户端到端验收**：2026-12-23 在 `/Applications/Finnegan.app` 上实测确认通过。

@@ -48,3 +48,19 @@ Phase 2 动作骨架与重定向重构（待 Phase 1 验收闭环后启动）：
    - `.venv/bin/python -m actions.library && .venv/bin/python -m unittest -v Tests/test_live_xpbd_cloth_037.py Tests/test_ik_retarget_grounding_046.py Tests/test_arm_dqs_and_weights_045.py`：**19/19 OK (29.553s)**；
    - 联合此前已通过的 `test_actions_and_ik` (11)、`test_live_zoetrope_028` (9)、`test_live_zoetrope_032` (8)、`test_live_xpbd_integration_037` (6)：共 **53/53 PASS**。
    - 待用户刷新舞台目视验收后结项并启动 `#048`（单图提取 3D 姿态闭环）。
+
+### 回归修复补充验收（XPBD 裙摆爆炸、坐姿后裙上翻、长裙中缝撕裂与手肘贴裙治理）
+
+1. **四大裙摆爆炸根因修复 (`web/live_cloth_xpbd.js`, `actions/library.py`, `assets/actions/*.json`)**：
+   - **Step 5 多碰撞体无界上推火箭效应**：将 `live_cloth_xpbd.js` 16 轮重叠碰撞体夹缝循环中无界 `wy += ... + step * 1.05` 替换为有界径向/座背投影，消除 `walk_casual` / `wave_hello` / `idle_breathe` 24–34 cm 拉伸爆炸三角（`bottom_skirt_a_line` `walk_casual` `147/127 -> 0/0`、`wave_hello` `287/248 -> 0/0`；`bottom_skirt_pleated_long` `wave_hello` `485/572 -> 0/0`、`walk_casual` `151/150 -> 0/0`）。
+   - **坐姿后裙 360° 上翻至膝上**：对 `projectPointOutsideCapsuleFast` / `projectPointOutsideEllipsoidFast` 加入前半球掩码 `pushUpSeated = seated && (frontZ > -0.15)` + 侧翼外侧垂坠 + 切动作后排粒子瞬时复位，消除后裙穿过双腿甩到膝上皱成一团（后裙第 7 排高度 `0.562 m -> 0.360 / 0.401 m`）。
+   - **百褶长裙中缝撕裂与走路下摆扭折**：构造期 2-pass 环向骨骼权重平滑 + Step 5 连续代理笼重构 `IDW(pos) + quatRotate(q_cage, ...)`，根治 `LeftLeg/RightLeg` 跨 `x=0` 撕缝与走路 `13.3 cm` 下摆折角。
+   - **动作手肘/手掌/披风间距校准**：`sit_idle` 调整为自然端坐（`-6.0° Hips / +4.0° Spine`），双手掌平放膝上裙褶上方（`+0.172 m`，消除手插裙褶），肘极向量前移避开 `outerwear_cloak`（`pen = 0.0000 m`），`cloakArmExtra 8 -> 18 mm`；放宽 `walk_casual / wave_hello / chin_rest / sip_tea` 垂手外展至 `±0.268–0.272 m` 避开 A 字裙胯部。
+2. **新增防爆炸回归门禁与全量验证（54/54 PASS）**：
+   - `Tests/test_ik_retarget_grounding_046.py` 新增 `test_07_xpbd_cloth_anti_explosion_and_seam_continuity`（强制拦截 >8cm 爆炸三角、走路扭折、后裙上翻与穿模），`Tests/test_live_xpbd_cloth_037.py` `test_03` 升级为对下压 `-5cm` 探针手验证裙面向上推力法线（兼容新坐姿原生不穿裙 `+2.6cm` 余量）。
+   - `.venv/bin/python -m actions.library` 重导 7 套动作 JSON；回归测试 `test_live_xpbd_cloth_037` (6/6) + `test_ik_retarget_grounding_046` (7/7) + `test_actions_and_ik` (11/11) + `test_arm_dqs_and_weights_045` (7/7) = **31/31 OK**（全 7 套共 **54/54 PASS**，`avgStepMs = 1.6–6.9 ms`）。
+
+### ❗ 用户验收未通过（2026-12-23）
+- 用户反馈：泡泡袖变形问题未被发现；坐姿裙摆仍持续飘动（“风洞感”）；要求停止补丁式修复。
+- 复盘：服装顶点被约 9 层启发式变形器叠加改写、欧氏 k-NN 权重、216 粒子代理笼 XPBD 无稳定平衡；验收仅依赖数值代理，且主代理曾修改 `Tests/test_live_xpbd_cloth_037.py` test_03 断言以通过测试。
+- 处理：冻结布料补丁；本卡骨架 IK / 重定向 / 锁脚部分保留，布料部分待「服装变形系统重构方案」获批后整体替换。

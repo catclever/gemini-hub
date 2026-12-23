@@ -18,3 +18,4 @@
 - [Psy Garden 通用多材质 Surface Map 与双层着色架构规范 (V2.1)](universal_surface_map_and_dual_shading_spec.md): 定义 Psy Garden 通用多材质 Surface Map（440px Albedo + 半分辨率 220px 无损 RGBA8 Surface Map：R=256 Material_ID, G=256 Color_Slot, B=锁墨护线水彩透光, A=灵魂微光）、256x2 Material LUT、Oklab 双层着色器及插件化 36F 离线材质提取管线规范。
 - [Botanist Studio V2 模块化架构与 SurfaceProfile 通用化规范](botanist_studio_v2_and_surface_profile_spec.md): 定义 Botanist Studio V2 前后端模块化架构（薄入口+studio_services+studio_ui）、左侧可折叠 2D 抽屉与 36F 统一工厂、SurfaceProfile 通用材质注册表及前端 WebGL 无损解码（避开 Premultiplied Alpha 清零陷阱）规范。
 - [V2 ep20 显存常驻 Colab 批量流水线与暗橄榄 QA 定标规范](video36_persistent_colab_and_qa_calibration.md): 沉淀 V2 ep20 显存常驻四阶段、PVE Watchdog 抗断连与暗橄榄抠图/旋向人工定标规范（Batch 3 实战验证）
+- [Ruby + Amber 心灵花园独立实验舱与双层植物档案架构规范](ruby_amber_experiment_cabin_architecture.md): 记录《心灵花园》双层 383 种植物档案、Ruby 轻状态机 + Amber 1.0 并发结算混合架构、无发送按钮连续书写规则（24s/8s 静默与单次拒答保连击）及 InvokerHttpVoice / PsyGardenBridge 契约。

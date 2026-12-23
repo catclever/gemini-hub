@@ -18,11 +18,13 @@
 - **Qwen3.5 Hybrid Attention Rule**: When hooking `Qwen3.5-9B`, NEVER hook `linear_attention` (Gated DeltaNet) layers; hook ONLY `full_attention` anchor block outputs (`Layer 19` / `Layer 23`).
 - **Virtual Environment**: Use `uv` at the unified repo root `/Users/kael/workbench/magician` (`pyproject.toml` + `.venv`) for `arcana`, `goblins/forage`, `astromancy`, and `orrery`.
 - **Metadata & Secret Hygiene**: Never place `.gemini/`, `kb/`, `tasks/`, or `docs/` inside `/Users/kael/workbench/magician`. Never commit plaintext API keys or `HF_TOKEN`.
+- **Tiered Oracle & Token Telemetry Rule (`#052`)**: All new LLM evaluation pipelines MUST use `arcana.oracle.OracleClient` (with extensible `OracleProfile` tiers: L0 `offline`/physical pre-filter -> L1 cheap/free exploration such as `lan_deepseek` `http://172.16.51.7:48181/v1` `deepseek-v4.1-flash` or cloud `fast` `gemini-3.5-flash-lite` `MINIMAL` -> L2 `frontier` `gemini-4-hydrogen` `LOW` ONLY for Top-K finalists / final sign-off). NEVER inherit Cartridge's `max_tokens: 16384` or unconfigured Gemini `HIGH` thinking for judging, NEVER hardcode `double_blind_swap=True` in exploration sweeps, NEVER silently fall back from a failed LAN endpoint to a paid cloud tier (fail fast unless caller explicitly sets `fallback_tier`), and ALWAYS emit Pre/Post-Flight token & USD telemetry (no hard circuit-breaker aborts) while persisting verdicts + `usageMetadata` to the unified Append-Only JSONL cache under `vault/sightings/oracle_cache/<namespace>.jsonl`.
 
 ## [Main Agent]
 - Follow the v2.1 Roadmap & Scheme C progression (`#013` `orrery/afterglow.py` dynamic threshold sensitization, `#014` `orrery/conjunction.py` sparse bridge, `#015` multi-timescale plasticity, `#018`/`#021` `orrery/alidade.py` register furnace & gearbox). Keep `astromancy/orbits/` (`SubspaceBank`) as a parallel research track, NOT on the critical path.
 - `astromancy/orbits/` must never serve as both training-pair miner and evaluation judge; the independent judge is `astromancy/sighting/touchstone.py` (`StylometricJudge`) + held-out authors + `arcana/oracle.py` blind review.
 - Always invoke `kb_audit` before presenting major technical proposals and keep Kanban synchronized via `kanban-task-manager` MCP.
+- For any new experiment requiring LLM judging, enforce the L0 -> L1 -> L2 Tiered Oracle workflow (L0 physical filter -> L1 cheap/LAN Track 1 sweep -> L2 `frontier` + optional `--double-blind-swap` strictly for Top-K finals) and inspect `--dry-run-plan` / `oracle_usage_summary` in reports.
 - Always slice this file and inject ONLY `[Global]` + the matching role section into sub-agents.
 
 ## [Dev Agent]
@@ -32,7 +34,7 @@
 - **orbits SubspaceBank Rule**: start with supervised `Content` + `Style` + unnamed `Residual` slots; grow new slots only when new supervision exists (freeze old slots + HSIC orthogonality); per-sample presence gate `g_k(x)`; NO unsupervised free-competing slots.
 - **Activation Streaming Rule**: On Colab, generate activations on-the-fly (forward only up to the target layer + shuffle buffer); do not cache full activation datasets to disk.
 - All exported SAE/Meta-Furnace weights MUST be framework-agnostic `.safetensors` compatible with both PyTorch (Colab) and Apple MLX (`Cartridge v2`).
-- Dual-provider LLM utility (`arcana/oracle.py`) must support both OpenAI-compatible APIs and Google `google-genai` SDK via environment variables only (zero hardcoded keys).
+- Dual-provider LLM utility (`arcana/oracle.py`) must support OpenAI-compatible APIs (including no-key private/LAN endpoints like `lan_deepseek` + `<think>`/`reasoning_tokens` parsing) and Google Gemini REST/SDK (`thinkingLevel` for Gemini 3/4, `thinkingBudget` for Gemini 2.5, decoupled `maxOutputTokens`) via env/in-memory `.env` only (zero hardcoded keys), unified JSONL caching under `vault/sightings/oracle_cache/<namespace>.jsonl`, and transparent Pre/Post-Flight `usageMetadata` reporting. All new `orrery/` evaluation scripts must consume `OracleClient` / `--tier` rather than hardcoding `double_blind_swap=True` or raw HTTP judge calls.
 - Never trigger interactive popups, `BypassSandbox: true`, or raw task file edits; escalate via `[ESCALATE_TO_PARENT]` if needed.
 
 ## [Ops Agent]

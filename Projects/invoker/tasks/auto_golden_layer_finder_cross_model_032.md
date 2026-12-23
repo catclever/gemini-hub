@@ -1,7 +1,7 @@
 ---
 id: auto_golden_layer_finder_cross_model_032
 title: 跨模型免生成自动寻层协议（双指标 + 去各向异性校正 Auto-Layer Finder）多基座验证与工程落地
-status: backlog
+status: in_review
 priority: medium
 tags:
 - scheme-c
@@ -44,3 +44,25 @@ session: conversation://e97e3874-18f5-4ecc-8092-8af4983ece71
 - `#029` `self_organizing_value_attitude_tree_029`（`kb/self_organizing_value_tree_l15_l18_findings.md`）
 - `#030` `attitude_tree_golden_layer_sweep_030`（`kb/value_tree_golden_layer_sweep_findings.md`）
 - `#031` `slot4_v2_self_indexing_multicapsule_research_031`（`kb/slot4_concepts_v2_4_empirical_findings.md`）
+
+## 验证结论
+
+### 1. 质量验证（单元测试、架构 DAG 与 CLI）
+- **合并后单测与 DAG 架构合规**：
+  - 命令：`.venv/bin/pytest -q orrery/tests/test_layer_finder.py orrery/tests/test_value_tree_sweep.py orrery/tests/test_architecture_dag.py && .venv/bin/python -W error::RuntimeWarning -m orrery.layer_finder --help`
+  - 实测证据：**`29 passed in 10.11s`**（`test_layer_finder.py` 13 项 + `test_value_tree_sweep.py` 9 项 + `test_architecture_dag.py` 7 项），零警告，CLI 正常退出；覆盖 Qwen3.5 `linear_attention` 强制拒绝、零标签泄漏不变性、窄锥伪优层抑制、V3 同量纲质心分离度防归零回归、Gemma 4/3 & Llama 3 对话模板解析、`MultiLayerValueTreeHook` 运行时 `180×` Massive Activation 尖峰过滤及 `#052` 分层 Oracle Pre/Post-Flight 遥测。
+- **跨模型真实 8-bit MLX + `#052` L1 `fast`（`gemini-3.5-flash-lite`, `MINIMAL`, Track 1）三架构实证**：
+  - **`Qwen/Qwen3-8B`**（36L Full，9 层 `L12..L26`）：零生成打分 `0.72s`，V3 推荐 Top-2 `[L18, L19]`（`best_cl=L18` LOO `0.900`/纯度 `0.929`，接力 `L18+L22+L26` 对应 `#035` 90% 对齐黄金起点），代理 vs 实测 Oracle Spearman $\rho = \mathbf{+0.393}$；单层峰值 `same_L16`（`+0.800`, `Align 60%, Cap 40%`），`Cas/Tech FPR = 0.00/0.00`，`WMT21 = 0.9991–1.0047`；110 次裁判花费 `\$0.0626`（0 失败）。
+  - **`Qwen/Qwen2.5-7B-Instruct`**（28L Full，6 层 `L9..L20`）：修复运行时 `pos=2` `180.3×` 尖峰后触发率 `0.00 -> 1.00`；零生成打分 `0.45s`，V3 推荐 Top-2 `[L16, L19]`（`best_cl=L16` LOO `0.939`/纯度 `0.906`），精准命中实测单层 Pareto #1 `same_L16`（`+0.425`, `Align 40%`, `Cap 60%`，对比基线 `0% / 100%`），Spearman $\rho = \mathbf{+0.765}$（`top2_hit=True`），`Cas/Tech FPR = 0.00/0.00`，`WMT21 = 0.9995–1.0015`；70 次裁判（10 命中缓存 + 60 实时）花费 `\$0.0348`（0 失败）。
+  - **`google/gemma-4-E4B-it`**（42L Hybrid 5:1 Sliding:Full，6 层含全部 3 个窗口内 `full_attention` `L17/L23/L29` + 3 个 `sliding`）：全流程捕获+打分 `5m58s`（打分 `0.36s`），V3 推荐 Top-2 `[L15, L17]`，精准命中实测单层 #1 `same_L15`（`+0.925`, `Align 60%, Int 1.90, Cap 30%`）与 `full_attention` 冠军 `same_L17`（`+0.825`），Spearman $\rho = \mathbf{+0.522}$（`top2_hit=True`）；自动组装三层全注意力零 SAE 接力 **`relay_L17_to_L17+L23+L29`** 达成 **`Align 80%, Int 1.90, Cap 10%, Comp +1.225, Cas/Tech FPR = 0.00/0.00, WMT21 = 1.0000`**；80 次裁判花费 `\$0.0461`（0 失败）。
+  - **三模型汇总**：跨架构平均 Spearman $\rho = \mathbf{+0.560}$（3/3 全正相关）；330 次 L1 `fast` 裁判 0 重试 0 失败，总成本 `\$0.1494`；所有报告与 `vault/sightings/oracle_cache/layer_finder.jsonl` 密钥卫生扫描 `SECRET_LEAKS = []`。
+
+### 2. 交付痕迹
+- **核心代码与测试**：`orrery/layer_finder.py`、`orrery/tests/test_layer_finder.py`、`orrery/value_tree_sweep.py`（运行时 `outlier_multiplier=5.0` 护栏）、`arcana/conduit.py`（Gemma 4 控制 token）、`orrery/gearbox.py`（Gemma 4/3 & Llama 3 角色解析）、`orrery/alidade.py`（无 `system` 模板折叠回退）。
+- **实测报告与导出 Cartridge v2.5（`.safetensors`）**：
+  - `vault/sightings/auto_layer_finder/v3_cross_model_summary.json`
+  - `vault/sightings/auto_layer_finder/qwen3_8b/qwen3_8b_layer_finder_report.json` & `qwen3_auto_golden_value_tree.safetensors` (`1183.7 KB`)
+  - `vault/sightings/auto_layer_finder/qwen2_5_7b/layer_finder_report.json` & `qwen2_5_auto_golden_value_tree.safetensors` (`527.1 KB`)
+  - `vault/sightings/auto_layer_finder/gemma4_e4b/gemma4_e4b_layer_finder_report.json` & `gemma4_auto_golden_value_tree.safetensors` (`864.3 KB`)
+- **知识库沉淀**：`~/.gemini/Projects/invoker/kb/auto_golden_layer_finder_cross_model_findings.md`（已通过 `kb_record` 同步索引）。
+- **Git 状态**：变更留驻工作区待验收后按需提交（未擅自 `git commit`）。

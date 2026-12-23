@@ -1,7 +1,7 @@
 ---
 id: in_stage_image_to_garment_studio_051
 title: 舞台内 AI 看图生衣工坊（参考图解析 × UV 正背画纸生成 × 草稿试穿入库）
-status: backlog
+status: in_review
 priority: high
 tags:
 - image-to-garment
@@ -9,7 +9,7 @@ tags:
 - wardrobe
 - pipeline
 - live-2.0
-session: null
+session: conversation://8a6ac7ad-5f71-4034-be92-f200ea10fe79
 ---
 
 # 舞台内 AI 看图生衣工坊（参考图解析 × UV 正背画纸生成 × 草稿试穿入库）
@@ -81,3 +81,16 @@ session: null
 - [ ] 在 `server.py` 实现非阻塞 `/api/garment-gen/jobs` 异步任务队列、草稿托管与取消清理（API Key 仅服务端读取，零前端泄露）
 - [ ] 实现 `web/garment_gen_controller.js` 并接入 `#050` 资产库 UI，跑通「上传/粘贴参考图 → 进度反馈 → Live 2.0 舞台 360° 草稿试穿与滑块检验 → 换版型/重绘 → 一键转正入库」全闭环
 - [ ] 补齐 Mock 全链路单元测试与至少 1 套真实参考图端到端生成上身实测验收（含 Pass 1 `<= 8` 采样器与零 2D 重烘核验）
+
+## 验证结论
+1. **质量与功能验证**：
+   - **合并后唯一一次全量回归（含 `#051` + `#050` + `#041` + `server` 本地 HTTP 环回）**：`.venv/bin/python -m unittest Tests/test_garment_gen_backend_051.py Tests/test_garment_gen_web_051.py Tests/test_asset_manager_backend_050.py Tests/test_asset_manager_web_050.py Tests/test_stage_consolidation.py Tests/test_web_player.py -v` -> **Ran 36 tests in 16.586s — OK (36/36 passed, 0 errors, 0 failures)**。
+     - 覆盖：真实 `top_sailor_blouse.glb` / `bottom_skirt_a_line.glb` 纯 Python `TEXCOORD_0` UV 模板栅格化、Straight-Alpha + `>=16px` 接缝扩张与 `<16` 透明裁切阈值、`GeminiGarmentProvider` `v1beta/interactions` 请求结构与零 API Key 泄露、`GarmentGenJobManager` 全生命周期（入队/解析/生图/Surface Map `glow_max=0`/草稿转正/取消清理/缺失 Key 报错/异形 GLB `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1`）、`node --check` 语法、100% `<label for>` A11y 配对、`#asset-studio-gen-slot` 保留、`player.js` 精确 46 exports / 34 `ZoetropeStage` 方法与 Live 2.0 零 2D 预加载回归。
+   - **实机运行服务联调（清理占用 `18090` 的旧进程 PID 91999 并通过 `env-manager` 重新拉起 `stage` 服务 `http://127.0.0.1:18090`）**：
+     - `GET /api/garment-gen/status` -> `200`（`api_key_configured: False`, `vlm_model: gemini-helium`, `image_model: gemini-nano-banana-3`, `providers: ['auto', 'gemini', 'local_preview']`）；
+     - `POST /api/garment-gen/jobs` (`local_preview`) -> `202` → 轮询至 `draft_ready` → 实测拉取 `sheet_albedo.webp` (`34,402 B`) 与 `sheet_surf.webp` (`12,590 B`, `Cache-Control: no-cache, no-store, must-revalidate`) 均 `200` → `DELETE /api/assets/wardrobe/<draft_id>` `200` 清理干净。
+     - *说明*：当前本机环境变量尚未配置 `GEMINI_API_KEY`，待用户在服务端环境或仓库根目录 `.env.local` 配置 `GEMINI_API_KEY` 后即可直接启用真实 Gemini AI（`gemini-helium` + `gemini-nano-banana-3`）端到端生衣。
+2. **交付与环境流向**：
+   - 新增模块：[pipeline/garment_gen.py](file:///Users/kael/Projects/zoetrope/pipeline/garment_gen.py)、[web/garment_gen_controller.js](file:///Users/kael/Projects/zoetrope/web/garment_gen_controller.js)、[Tests/test_garment_gen_backend_051.py](file:///Users/kael/Projects/zoetrope/Tests/test_garment_gen_backend_051.py)、[Tests/test_garment_gen_web_051.py](file:///Users/kael/Projects/zoetrope/Tests/test_garment_gen_web_051.py)；
+   - 合并更新：`server.py`、`web/index.html`、`web/styles.css`、`web/player.js`、`web/ui_bindings.js`（原文件备份于 `/tmp/zoetrope_bak_051/`，临时 `_task_051` 草稿已清理）；
+   - 架构规范已沉淀至 `kb/zoetrope_in_stage_image_to_garment_studio_051_spec.md`，当前任务置为 `in_review` 待用户在浏览器舞台实机验收。

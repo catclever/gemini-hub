@@ -12,6 +12,34 @@
       "url": "http://127.0.0.1:18090/",
       "group": "preview",
       "pinned": false
+    },
+    {
+      "id": "tabula-amber-ws",
+      "project": "ruby_lab",
+      "name": "Tabula Amber 牌桌后端 (Splendor + Decision 2)",
+      "target": "pve",
+      "cmd": "cd /root/Projects/ruby_lab/tabula_amber && mise exec -- bundle exec bin/server --host 0.0.0.0 --port 8787 --decider gemini --intent preset --players 2 --human-seat 0",
+      "cwd": "/root/Projects/ruby_lab/tabula_amber",
+      "port": 8787,
+      "url": "ws://172.16.51.19:8787/ws",
+      "group": "preview",
+      "pinned": false,
+      "pve_service": "env-tabula-amber",
+      "no_sync": true
+    },
+    {
+      "id": "tabula-web",
+      "project": "agent_k",
+      "name": "Tabula 桌游前端 (Vite)",
+      "target": "pve",
+      "cmd": "npm run dev",
+      "cwd": "/root/Projects/agent_k/apps/tabula",
+      "port": 5179,
+      "url": "http://172.16.51.19:5179/",
+      "group": "preview",
+      "pinned": false,
+      "pve_service": "tabula-env",
+      "no_sync": true
     }
   ],
   "configs": []

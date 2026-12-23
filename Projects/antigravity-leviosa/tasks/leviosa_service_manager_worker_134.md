@@ -1,7 +1,7 @@
 ---
 id: leviosa_service_manager_worker_134
 title: 实现 Leviosa 服务管理 TaiChi Worker API
-status: in_review
+status: completed
 priority: high
 tags:
 - worker

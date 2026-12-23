@@ -1,7 +1,8 @@
 ---
 id: fix_file_editor_blank_area_tooltip_leak_145
 title: 修复文件编辑器在空白区和顶栏误触双击编辑提示与双击打开
-status: in_review
+status: completed
+completed_at: 2026-12-23T03:27:58.643Z
 priority: high
 tags:
 - bugfix

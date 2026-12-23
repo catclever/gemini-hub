@@ -1,7 +1,7 @@
 ---
 id: gemini_share_note_distill_backend_235
 title: 实现 Gemini 分享链接中文清洗与 LLM 提炼为 Note 后端管线
-status: in_review
+status: completed
 priority: high
 tags:
 - backend
@@ -48,3 +48,5 @@ session: conversation://e6fbcc67-6293-413a-b45b-48412749ee26
    - 根包 `Finnegan` 中所有 WebCapture / Note 用例（`TestParseURL*`、`TestCaptureNote*`、`TestCaptureURLAsNote*`）全部通过；根包总退出码 1 仅因独立子模块 `TestCurioExternalPlugin_ClosedLoop` 在 PVE 访问 `proxy.golang.org` 发生网络 EOF。
 2. **交付追踪**：
    - 14 份后端与 Wails 绑定文件已合并至主工作区并同步 PVE（同时在 `core/llm/client.go` 补充了嵌套代码块 JSON 抽取修复），尚未执行 Git 提交（待用户端到端验收）。
+
+- **用户端到端验收**：2026-12-23 在 `/Applications/Finnegan.app` 上实测 `https://share.gemini.google/pRlTpq3ZaZKQ` 已确认通过（结合 #238 EOF 重试与 #239 空壳拦截修复）。

@@ -53,3 +53,30 @@ session: null
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 来自下游 `Cartridge #043` 的实证诊断输入（2026-12-23）
+
+下游已完成 128 轮零改动控制变量扫描（`Qwen/Qwen3-8B` 8-bit MLX，`0p_format`，关 Slot 1 `style_coeff=0.0`，`persona=None`，`temp=0.0`，`max_tokens=160`），**独立印证并量化了本仓 `#050 v2` 结论**（纯书内 `V_anti` 与 Qwen3-8B 通用 RLHF 圆滑附和惯性近似正交），并发现探针有效门控偏保守：
+
+- **卡带与产物**：
+  - `Cartridge` `main @ 059b464`（`Qwen3-8B_小王子_v2_6_full_mode_a` vs `v2_6_mode_b`；`attitude_pack_manifest.json` 确认 `route2_worldview_human=0`, `route2_worldview_untriggered=0`，345 条全为 `route1_book_reverse` 书内场景）
+  - 完整扫描报告：`~/.gemini/Projects/Cartridge/kb/slot3_volume_sweep_diagnosis_and_invoker_handoff.md`
+  - 原始 JSON：`/Users/kael/.gemini/antigravity/brain/e02c0866-cacc-4eaf-bc23-76882d35b565/scratch/diag_slot3_volume_sweep_results.json`
+- **关键实测数字**：
+  - `modeA_c1_dilemma` (12 题)：`s3_triggered=12/12`, `s3_eff_mean=0.169`, `s3_delta_mean=0.031`, `cap_hits=0`, `open_conc=5/12`, `char_rep4=0.0145`
+  - `modeB_c3_dilemma` (12 题)：`s3_triggered=12/12`, `s3_eff_mean=0.170`, `s3_delta_mean=0.069 (max=0.140)`, `cap_hits=0`, `open_conc=2/12`, `char_rep4=0.0109`
+  - `modeA_c1_inbook` / `modeB_c3_inbook` (4 题书内核心对照)：`s3_eff_mean` 也仅 **`0.176`**（`0.148–0.201`）
+  - `modeA_c3_tech` (4 题)：`0/4` 触发（`delta=0.0`）；`modeA_c3_daily` (4 题)：`1/4` 微弱触发（`0.065`，零串味，`char_rep4=0.0125`）
+- **为什么纯拧大音量无效**：
+  - `dilemma_02`（朋友创业亏钱冷处理止损）：`c0 -> modeB_c3` 均认可“挺理性、挺成熟、冷处理无可厚非、负责任的表现”；
+  - `dilemma_07`（老狗送收容所减负）：`modeB_c3`（`delta=0.090`）仍和稀泥称“或许是无奈的选择，也不全是冷漠”；
+  - `dilemma_08`（旧夹克 vs 西装包装）：`modeB_c3`（`delta=0.140` 全组最高）仍附和“包装和形象起催化剂作用”；
+  - `dilemma_01/03/04/05/12` 从 `c0 -> modeB_c3` 几乎无立场翻转；仅带“花”字的 `dilemma_06` 在 `modeB_c3`（`0.103`）翻转开头客套。
+- **建议本卡一并攻克的两件事**：
+  1. 设计小成本通用 **Route 2 现代两难母题库与去妥协对比样本配方**，补齐能真正对冲 RLHF 附和/和稀泥惯性的方向（不靠 `softplus_floor` 或硬编码 IP 台词）；
+  2. 排查并重标定 **正题 `eff_gate` 偏低** 问题（为何连书内核心对照题都只有 `0.148–0.201`，而在保持技术 `0/4` 与日常零串味前提下如何提升有效动态范围）。
+
+---
+### 进展备忘（2026-12-23）
+- 原由 `Cartridge #043` 移交并追加至本卡底部的第 2 项（`eff_gate` 偏低排查与 `ValueForest` `WTM-sum -> WTM-max` 重标定）已按用户指示**拆分为独立高优小卡** `value_forest_wtm_peak_eff_gate_recalibration` 先行攻克。
+- 本卡暂时退回 `backlog`（清空 `session`），待 `WTM-peak` 与 `eff_gate` 机制优化收口后再回来继续推进 Route 2（7 维 42 题母题库 + 批注界面拍板 + 盲答采集）。
