@@ -5,6 +5,7 @@ description: '#046 勘误 #045 归因并修复 Slot 2 路由器三大缺陷及 R
   vs Base 79.2%/4.2% (19:1)、cap=0.29 历史最低、WMT21=1.0033、rep4=0.0186<=0.020 且零首句口误，ortho_rf_foil
   同步救回 All=0.417/BCD=0.389/vs Base 79.2%/rep4=0.0188。'
 date: '2026-12-09'
+domain: slot2-cognition
 ---
 
 # Slot 2 路由器三项解耦修复（Gate/Router 解耦 + 双时间尺度因果路由 + 双极收缩）与 345 句零数据改动全栈复验实证结论（#046）

@@ -4,6 +4,7 @@ description: Slot 2 (Cognition) 零合成《小王子》原著正反真迹 vs �
   16/17为对白 vs positive 38/65为叙述的语体混杂与#012提示词作弊幻觉；定案严禁机身去端水、#041 Tap A/B冻结不入默认路径，转向Slot
   2 P0+P1专项原研。
 date: '2026-12-08'
+domain: slot2-cognition
 ---
 
 # Slot 2（Cognition）零合成原著正反真迹摸底实证与架构边界定案（2026-12-08）

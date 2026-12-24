@@ -4,6 +4,7 @@ description: 'Task #012 本地 MLX 四层垂直母炉实测规律：B_delta 仅�
   或 B_content）；2 楼 SAE 只能做氛围偏置不能取代硬禁忌且易被 L24 下游文风覆写；false_free_will 必须调动态门槛 theta_t
   而非仅调水位 c_t。'
 date: '2026-11-27'
+domain: substrate-sae-corpus
 ---
 
 # 四层垂直母炉与动态水位预检实测规律（`#012`）

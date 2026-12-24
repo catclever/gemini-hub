@@ -1,54 +1,83 @@
 ---
 id: dual_domain_accessory_rigging_027
 title: 双域饰品挂点体系：头面颈 2D 语义挂点与躯干四肢 3D 外壳贴合
-status: backlog
+status: completed
 priority: high
 tags:
 - accessories
 - dual-domain
 - 2d-head
 - rigging
-session: null
+session: conversation://9d735e0d-c8f1-486a-846e-5e8b10b7171d
 ---
 
-# 双域饰品挂点体系（Live 2.0 重定位版）：3D 精模头/颈躯外壳主域 + 2D 头模兼容挂点
+# 通用饰品挂点体系 Phase 1：标准 3D 挂点底座、内置饰品校准与自定义 GLB 运行时挂载（`#027` 重定位版）
 
-## 任务目标与背景（架构演进重定位）
-原 `#023` 时期设计假设舞台仅有 2D 头模，曾计划移除全部 3D 头面饰品并将项圈也划入 2D 贴片。经过 `#036/#038`（双角色 Hunyuan3D-2mv 完整 3D 精模头）、`#040`（Live 2.0 + `3d_anime` 升格为唯一主舞台默认模式，`2d_multiview` 为次选模式）及 `#045`（DQS 双四元数蒙皮 + 权重隔离）演进后，本任务正式重定位为：**以 `3d_anime` 精模头及 3D 连续脖颈/躯干四肢外壳为第一公民，同时为 `2d_multiview` 模式提供 2D 语义挂点兼容**，彻底根治历史遗留 `hm08` 写实小头坐标导致的饰品错位与穿模。
+## 架构重定位说明
+经对 `#047`、`#050`、`#051`、`#052` 与 `#053–#057` 现网架构实测评估，原 `#027`「逐件手写 Blender 程序几何 + 强捆绑 2D 多视角手绘饰品贴片 + 旧 k-NN 权重传递」已不适用于后续**通用饰品体系**。本任务正式重定位为 **通用饰品挂点体系 Phase 1（底座 + 现有饰品校准止血 + 打通自定义 3D GLB 最后一公里）**；同域多件叠戴、选挂点导入交互与（可选）舞台实时微调拆分至 Phase 2 独立任务。
 
-## 核心方案（三大域职责边界）
+## 核心交付目标
+1. **角色侧标准 3D 语义挂点清单（`sockets_3d`）**：
+   - 新增纯 Python 模块 `parts/accessory_sockets.py`（零 `bpy` 依赖），直接基于角色真实渲染资产 `anime_head_3d.glb` 与收细后 `body_base.glb` 自动提取 18 个跨角色标准 3D 语义挂点（头面域 `head_crown` / `head_nose_bridge` / `head_temple_l/r` / `head_ear_l/r` / `head_back_hair`；颈躯腰背域 `neck_mid`（含收细椭圆半轴 `rx, rz`）/ `clavicle_center` / `upper_back` / `waist_back` / `waist_front` / `waist_side_l/r`；四肢手持域 `hand_r_grip` / `hand_l_grip` / `wrist_l/r` / `ankle_l/r`）。
+   - 写入 `assets/live_parts/live_parts_index.json` 中 `xiaoan_full` 与 `kaelina_curvy` 预设的 `sockets_3d`（完整保护现有 `anime_head_3d` 元数据不被覆盖）。
+2. **修复刚性饰品着色 Bug & 项圈细颈同步（`web/live_gbuffer.js`）**：
+   - 显式区分刚性饰品与服装网格，修复 `headwear`/`face_acc`/`hair_ornament`/`neckwear`/`prop` 因 `partIdCode == 6` 误吃上衣 `reanchorStrength`、`layerClearanceBias` 与 14 胶囊/椭球躯干推挤的 Bug。
+   - 让 `neckwear` 在 `3d_anime` 模式下与 `body_base` 同步执行 `u_bodyNeckSlim` 径向收细，同时兼容 `2d_multiview` 3D 连续脖颈（一套 3D 项圈双模式通用零悬浮/零穿模）。
+   - 保持 Pass 1 严格 `<= 8 samplers`、`UNPACK_PREMULTIPLY_ALPHA_WEBGL = false`、DAG 无环依赖。
+3. **内置饰品迁移至真实地标校准与 `#054` 权重对齐**：
+   - 基于双角色 `anime_head_3d.glb` 真实表面地标与 `sockets_3d` 重校准 `headwear_witch_hat`、`face_acc_glasses`、`hair_ornament_ribbon`（单骨绑定 `mixamorig:Head`，跟随 `anime_head_scale`，彻底消除 5.5–7.8 cm 错位与穿发），同步校准 `neckwear_ribbon_choker`、`tail_fox_fluffy`、`prop_teacup` 及 `gloves_fingerless`（四肢贴身饰品对齐 `#054` 稳健权重迁移求解器与 DQS，禁用旧 k-NN）。
+   - 为每个饰品在 `live_parts_index.json` 写入标准 `accessory_rig` 元数据（`mode` / `socket_id` / `follows_head_scale` / `follows_neck_slim` / `spring_hint`）。
+4. **打通 `#050`/`#051`/`#052` 自定义 3D `.glb` 饰品运行时挂载**：
+   - 扩展 `pipeline/asset_store.py` 与 `web/asset_registry.js` 支持可选 `socket_id` 与 `accessory_fit`（`offset_m`, `rotation_deg`, `scale`, `anchor_mode`, `fit_by_character`，100% 向后兼容）。
+   - 在 `web/live_gbuffer.js` 与 `web/live_stage_controller.js` 真正接通 `customGlbUrl` 实时加载：任意静态无蒙皮外部 `.glb` 或已绑骨 `.glb` 均可按 `socket_id` 自动归一化尺寸/锚点并刚性挂载至宿主骨骼，走现有 Live 2.0 G-Buffer 赛璐璐与锁墨着色（零额外采样器），保留 `2d_multiview` 轻量兼容与 `gl.depthMask(true)` 不变量。
+5. **自动化单测 + 无头 Chrome WebGL2 双角色实机视觉验收**：
+   - 严守 `web/player.js` 46 named exports、`window.ZoetropeStage` 34 冻结方法、Live 2.0 零 2D 预加载、100% `<label for>` 与零正 `tabindex`。
+   - 运行无头 Chrome 渲染双角色全套校准饰品（正面/侧颜/大俯仰/动作态 + 外部无蒙皮自定义 `.glb` 挂点挂载实测图）并逐张目视审查。
 
-### 1. 头/面域饰品（`face_acc` 眼镜/眼罩、`hair_ornament` 发卡/蝴蝶结、`headwear` 帽饰）→ 3D 精模头主挂点 + 2D 头模兼容分支
-- **默认 `3d_anime` 模式（第一公民 · 360° 立体贴合）**：
-  - 废除早期按欧美写实 `hm08` 小头构建的错位基准，在 `parts/build_parts.py` / `garments/export_live_assets.py` 中直接采样双角色 `anime_head.glb`（`xiaoan_full` 与 `kaelina_curvy`）的真实 3D 表面地标（鼻梁鞍点与耳根镜腿槽、左右鬓角立体发面、头顶冠部）；
-  - 100% 单骨刚性绑定 `mixamorig:Head`，确保在 Live 2.0 `[-45°, +65°]` 大俯仰、360° 环绕及呼吸歪头下具备真实透视与硬件深度前后遮挡；
-  - *注：双角色 `anime_head.glb` 已声明 `includes_ears: true`（自带立体狐耳/人耳），`3d_anime` 下保持跳过独立 `ear_acc` 避免重影。*
-- **次选 `2d_multiview` 模式（按需兼容层）**：
-  - 当切换至 `2D 精绘头` 时，`web/live_stage_controller.js` 自动隐藏头面域 3D 饰品网格，转由 `head_2d_spec.json` 语义挂点（`eye_bridge`、`temple_left/right`、`crown_opening`）驱动 Straight-Alpha 2D 精绘饰品层；
-  - 接入 `web/head2d.js` 现有 3D 椭球深度壳包裹（`evalHeadEllipsoidShellZ`，保持 `HEAD_2D_SPRITE_FRAG_SRC` 严格 1 个采样器不变，并在任何 `gl.depthMask(false)` 绘制后显式恢复 `gl.depthMask(true)`）。
-
-### 2. 颈部域饰品（`neckwear` 丝带项圈/颈环/锁骨链）→ 全面划归 3D 连续脖颈外壳域（双头模通用）
-- 依据 `kb/zoetrope_head_only_2d_art_and_3d_neck_spec.md`（下颌切口无颈 2D 头 × 3D 连续脖颈规范），无论处于 `3d_anime` 还是 `2d_multiview` 模式，脖子始终为同一 3D 连续骨骼网格（`mixamorig:Neck`）。
-- **严禁将 `neckwear` 做成 2D 贴片**：统一构建为贴合双角色真实 3D 颈柱截面的 3D 薄壳部件，纳入 `#030` 领口层间 BVH 壳层防穿模体系，一套 3D 项圈资产在双头部模式下天然 100% 严丝合缝。
-
-### 3. 躯干/四肢/手持域饰品（`gloves_wrist`、`tail`、`prop` 等）→ Mixamo 52 骨 + `#030` BVH 外壳 + `#045` DQS 蒙皮
-- **贴身四肢/躯干饰品（`gloves_wrist` 手套/腕饰、袜圈、腰带）**：按当前角色素体与外衣最外层 BVH 径向壳层余量动态贴合；k-NN 权重传递严格执行 `#045` **手臂 vs 躯干权重隔离**，并在 Live 2.0 顶点着色器走 **DQS 双四元数蒙皮**，杜绝拧腕/弯肘截面塌陷与胸腹串权。
-- **独立挂件与手持道具（`tail` 狐尾、`prop` 茶杯/法杖）**：`tail` 绑定 `Hips`/`Spine` 根部挂点；手持 `prop` 严格 100% 单骨刚性绑定 `mixamorig:RightHand`（或 `LeftHand`）掌心挂点，零柔性多骨串权变形，并配合 MRT 层间接触阴影消除浮空感。
-
-## 前置依赖、派发顺序与参考规范
-- **前置依赖**：`#030`、`#036`、`#038`、`#040`、`#045`（均已完成）
-- **并发与环境注意**：
-  1. 本任务需运行 `parts/build_parts.py` 与 `garments/export_live_assets.py` 重导饰品 GLB 并更新 `assets/live_parts/<preset>/live_parts_index.json`（macOS Blender 5.0 必须设置 `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1`）；**若 `#047`（小安双腿比例校准与 Live 2.0 资产重建）仍在运行，请待 `#047` 落盘后再执行本任务的资产导出**，避免索引写冲突。
-  2. 前端代码改动落入模块化后的 `web/live_stage_controller.js`、`web/head2d.js`、`web/wardrobe_state.js`（勿堆入薄壳 `web/player.js`）。
-- **参考规范**：
-  - `kb/zoetrope_stage_consolidation_and_modular_architecture.md`
-  - `kb/zoetrope_hunyuan3d_fullhead_dynamic_expr_036.md`
-  - `kb/zoetrope_head_only_2d_art_and_3d_neck_spec.md`
-  - `kb/zoetrope_cascade_interlayer_shell_clearance_spec.md`
-  - `kb/zoetrope_live_gbuffer_and_per_preset_cloth_morphs_spec.md`
+## 关联规范与防坑红线
+- `kb/zoetrope_stage_asset_manager_050_spec.md`
+- `kb/zoetrope_in_stage_image_to_garment_studio_051_spec.md`
+- `kb/zoetrope_garment_deformation_overhaul_spec.md`
+- `kb/zoetrope_stage_consolidation_and_modular_architecture.md`
+- `kb/zoetrope_hunyuan3d_fullhead_dynamic_expr_036.md`
+- `kb/zoetrope_head_only_2d_art_and_3d_neck_spec.md`
+- `kb/graveyard/blender5_macos_metal_binary_archive_uaf_race.md`（Blender 导出必设 `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1`，增量导出必传 `--parts` 保护 `anime_head_3d`）
+- `kb/graveyard/garment_heuristic_patch_stacking_and_blind_test_pitfalls.md`（严禁旧 k-NN，必须通过 Chrome 视觉验收）
 
 ## 交付验收清单
-- [ ] 基于双角色 `anime_head.glb` 真实 3D 表面地标重校准 `face_acc`（眼镜）、`hair_ornament`（发饰）与 `headwear` 3D 挂点（单骨绑定 `mixamorig:Head`），消除旧 `hm08` 坐标错位
-- [ ] 将 `neckwear`（项圈）校准至双角色 3D 连续脖颈外壳（兼容 `#030` 领口防穿模，在 `3d_anime` 与 `2d_multiview` 双模式下通用贴合）
-- [ ] 校准 3D 躯干/四肢/手持饰品（`gloves_wrist`、`tail`、`prop`）贴合度，接入 `#045` 权重隔离与 DQS 蒙皮（手持道具严格单骨刚性绑定）
-- [ ] 在 `web/live_stage_controller.js` 与 `web/head2d.js` 完成 `3d_anime`（3D 头面饰品）与 `2d_multiview`（`head_2d_spec.json` 2D 语义挂点）平滑互斥切换，补齐单测并在 Live 2.0 舞台实机双角色验收
+- [ ] `parts/accessory_sockets.py` 实现 18 个标准 3D 挂点自动提取，并写入双角色 `live_parts_index.json` 的 `sockets_3d`
+- [ ] `web/live_gbuffer.js` 修复刚性饰品误吃上衣重锚定/椭球推挤 Bug，并打通 `neckwear` 与 `u_bodyNeckSlim` 双模式同步
+- [ ] 双角色内置饰品（眼镜/巫师帽/发卡/项圈/手套/狐尾/茶杯）完成真实 `anime_head_3d`/细颈/手掌校准与 `accessory_rig` 标注
+- [ ] 打通 `#050`/`#052` `customGlbUrl` 任意外部 3D `.glb` 饰品按 `socket_id` 运行时自动挂载与渲染（含 `2d_multiview` 平滑兼容）
+- [ ] 全量后端/前端单测通过 + 无头 Chrome 双角色实机视觉验收拼图通过审查
+
+---
+
+## 验证结论（Phase 1 · 双轨实证验收）
+
+### 1. 质量验证（自动化单测 + 无头 Chrome 实机视觉验收）
+- **Track A 后端挂点与校准测试**：
+  - `.venv/bin/python -m unittest Tests.test_accessory_sockets_027 -v` → **10/10 PASS** (`2.587s`，覆盖 20 项挂点提取、公主高马尾排除、双模式项圈 0 穿模、GLB 二进制属性无损回写、`< 0.5 mm` 二次幂等性及 `AssetStore` 挂点/微调校验)
+  - `.venv/bin/python -m unittest Tests/test_live_assets_exporter.py -v` → **16/16 PASS**
+  - `.venv/bin/python -m parts.accessory_sockets --live-parts-root assets/live_parts --apply` → 已成功写入双角色 `sockets_3d` / `accessory_rig` 并校准 `headwear_witch_hat` / `face_acc_glasses` / `hair_ornament_ribbon` / `neckwear_ribbon_choker`（`xiaoan_full` 项圈 3D/2D 侧隙 `2.39 mm / 3.32 mm` `0` 穿模；`kaelina_curvy` 头冠排除高马尾回落至 `Y=1.74361`，项圈 3D/2D 侧隙 `2.61 mm / 2.91 mm` `0` 穿模）
+- **Track B 前端运行期与跨模块回归测试**：
+  - `.venv/bin/python -m unittest Tests.test_accessory_runtime_027 -v` → **7/7 PASS** (`0.929s`，验证 `GET /api/assets/sockets`、独立 `.glb` 上传、刚性饰品绕过推挤、细颈同步、无蒙皮 `.glb` 矩阵挂载、Pass 1 `<= 8 samplers`、DAG 无环、`player.js` 46 exports / 34 API)
+  - `.venv/bin/python -m unittest Tests.test_asset_manager_web_050 Tests.test_stage_consolidation -v` → **12/12 PASS** (`2.537s`，零回归)
+- **无头 Chrome WebGL2 双角色 8 宫格实机视觉验收**：
+  - `.venv/bin/python Tests/visual_qa_accessories_027.py --out-dir /Users/kael/.gemini/antigravity/brain/9d735e0d-c8f1-486a-846e-5e8b10b7171d/scratch` → **`status: "pass"`**（`46.96s`，`console_errors: []`，`failed_requests: []`，`panel_count: 8`，`custom_glb_ok: true`）
+  - 主代理已对高分 8 宫格拼图逐张目视复核：小安与公主双角色特写/全身/侧视大俯仰（`-25°`）下眼镜、巫师帽、发卡、中颈细颈项圈、手套、狐尾、茶杯全部贴合自然；`2d_multiview` 切换平滑且 3D 项圈贴颈无穿模；实时上传的独立无蒙皮金色皇冠 `.glb`（内嵌贴图）在双角色 `head_crown` 挂点上均一次精准落位并保留赛璐璐锁墨渲染。
+
+### 2. 交付清单与知识沉淀
+- 新增模块与测试：`parts/accessory_sockets.py`、`Tests/test_accessory_sockets_027.py`、`Tests/test_accessory_runtime_027.py`、`Tests/visual_qa_accessories_027.py`
+- 更新模块：`garments/export_live_assets.py`、`pipeline/asset_store.py`、`server.py`、`web/asset_registry.js`、`web/live_gbuffer.js`、`web/live_stage_controller.js`、`web/wardrobe_controller.js`
+- 更新资产：`assets/live_parts/live_parts_index.json` 及双角色校准后的头/颈饰 GLB
+- 知识库规范已沉淀：`kb/zoetrope_universal_accessory_sockets_027_spec.md`
+- 后续 Phase 2 已建入看板：`universal_accessory_multislot_and_fit_tuning_061`（`backlog`）
+
+### 3. 用户视觉复核返工修正（Rev 2 · 深戴帽位 + 3D 狐耳受压形态键）
+- **修复「帽子与皇冠浮在头顶」**：新增第 21 个标准挂点 `head_hat_band`（深戴额颞帽圈位，`xiaoan_full Y=1.58988` / `kaelina_curvy Y=1.70361`，全 3D 帽筒包覆检验 `poked_head_verts == 0`），并将 `head_crown` 下沉 ~2 cm 至穹顶真实承托环（`xiaoan_full Y=1.60388` / `kaelina_curvy Y=1.72361`），彻底消除巫师帽与自定义金色皇冠底缘浮空。
+- **修复「3D 模式下小安戴帽对耳朵的处理」**：纯 Python 为 `xiaoan_full/anime_head_3d.glb` 离线烘焙幂等 glTF Morph Target `state_ears_compressed`（`face_moved_count=0`，`ear_max_y: 1.66159 -> 1.58391`，低于帽檐 6 mm），并接入 `web/live_gbuffer.js:resolveAnimeHeadEarCompression` + `evaluateAnimeHeadMorphWeights`——戴全檐帽（`head_hat_band`）自动平滑外折下压至帽檐下方（对齐 2D 精绘形态），摘帽或戴耳间皇冠（`head_crown`）自动恢复竖耳。
+- **复核实测**：
+  - `.venv/bin/python -m unittest Tests.test_accessory_sockets_027 -v` → **10/10 PASS** (`3.062s`)
+  - `.venv/bin/python -m unittest Tests.test_accessory_runtime_027 -v` → **8/8 PASS** (`1.007s`，含 1:1 细颈零穿模校验与真实 `anime_head_3d.glb` 形态键解析)
+  - `.venv/bin/python Tests/visual_qa_accessories_027.py --out-dir /Users/kael/.gemini/antigravity/brain/9d735e0d-c8f1-486a-846e-5e8b10b7171d/scratch` → **`status: "pass"`**（`39.58s`，`sockets_count: 21`，`ear_compression_ok: true`，`panel1_ears_compressed: 1.0`，`panel7_ears_compressed: 0.0`，`console_errors: []`，`failed_requests: []`），8 宫格高分图已逐张目视确认零浮空、零穿耳、零穿头。

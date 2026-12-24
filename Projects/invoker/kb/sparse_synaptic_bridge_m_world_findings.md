@@ -4,6 +4,7 @@ description: '记录 Task #014 在 Qwen/Qwen3-8B (8-bit MLX) 上焊接 L12(A+B)-
   M_world 的实测规律：过敏化 kappa>1 饱和教训、kappa=0.55+K_C=10 精准收敛配方、PP-MSAE B_content vs Qwen-Scope
   2x2 对照及 #015 耦合接口。'
 date: '2026-11-29'
+domain: substrate-sae-corpus
 ---
 
 # 方案 C 跨层稀疏条件突触桥 `M_world` 实证规律 (`#014`)

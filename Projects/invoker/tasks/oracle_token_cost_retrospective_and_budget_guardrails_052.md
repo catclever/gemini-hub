@@ -2,7 +2,7 @@
 id: oracle_token_cost_retrospective_and_budget_guardrails_052
 title: Oracle 裁判 Token 消耗复盘与省费护栏设计（12月 gemini-4-hydrogen 账单审计交办）
 status: completed
-completed_at: 2026-12-23T10:16:19.790Z
+completed_at: 2026-12-23 10:16:19.790000+00:00
 priority: high
 tags:
 - oracle
@@ -54,3 +54,10 @@ session: conversation://e1393e4f-1b0a-4d7c-9e8d-311d45121152
   - 本地合入文件：`arcana/oracle.py`、`arcana/__init__.py`、`orrery/attitude_judge.py`、`arcana/tests/test_oracle_tiered_client.py`；原文件已备份至会话 scratch `backups_task_052/`，工作区无 `_task_052` 或 `.bak.py` 残留；待用户验收后标记 `completed` 并决定是否提交 Git。
 
 - **项目级配置补全**：新增根目录 [oracle_profiles.yaml](file:///Users/kael/workbench/magician/oracle_profiles.yaml)，`list_oracle_profiles()` 自动发现并加载该文件（优先级：`built-ins < oracle_profiles.yaml < register_oracle_profile() < INVOKER_ORACLE_PROFILES_YAML < --profiles-yaml`）；重跑 4 套单测 `29 passed in 6.71s`。
+
+- **2026-12-24 实机联调修复（CT 107 / `172.16.51.7`）**：
+  - 经 `ssh pve` -> `pct exec 107` 确认 `DepotShip` 内 `workbuddy-proxy`（`https://www.codebuddy.ai`，`credit: 0`）**健康在线**，真实监听端口为 **`48787`**（`48787:8787`），`48181` 无任何服务/配置/历史记录；`/health` 返回 `authenticated=true, token_valid=true`。
+  - 已将 `48181 -> 48787` 同步更新至 [oracle.py](file:///Users/kael/workbench/magician/arcana/oracle.py)、[oracle_profiles.yaml](file:///Users/kael/workbench/magician/oracle_profiles.yaml)、[test_oracle_tiered_client.py](file:///Users/kael/workbench/magician/arcana/tests/test_oracle_tiered_client.py) 与 `IRON_RULES.md`。
+  - 在 `arcana/oracle.py` 新增 `_open_url()` 对内网/本地 URL 自动走 `urllib.request.ProxyHandler({})` 直连（解决 Python `urllib` 不识别 CIDR `no_proxy=172.16.0.0/12` 导致误走 `127.0.0.1:7898` 代理超时/502 的问题）。
+  - 修复 `discover_openai_models()` 兼容 `workbuddy-proxy` 的 `{"models": [...]}`（含 `slug` 回退）返回结构。
+  - **实测验收**：`pytest` 4 套单测 `29 passed in 5.36s`；保留 `http_proxy=http://127.0.0.1:7898` 实调 Mac -> `172.16.51.7:48787` 成功发现 **34 个模型**（含 `deepseek-v4.1-flash`），`OracleClient.from_tier("lan_deepseek").judge_json(...)` 返回 `{'ok': True, 'note': '48787直连验证通过'}`、`prompt:69 cand:17 thoughts:12 total:98 cost=$0.0000`。

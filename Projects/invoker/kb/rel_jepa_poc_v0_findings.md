@@ -5,6 +5,7 @@ description: '#004 Relational JEPA SubspaceBank PoC (Qwen3-1.7B L16) empirical r
   Style intrinsic-rank Pareto tradeoff, live add_slot 0.0 drift verification, and
   Step 3 non-blocking decision.'
 date: '2026-11-25'
+domain: substrate-sae-corpus
 ---
 
 # Relational JEPA `SubspaceBank` v0/v0.1 (`#004`) 实证总结

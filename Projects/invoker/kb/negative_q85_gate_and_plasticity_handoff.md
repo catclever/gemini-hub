@@ -4,6 +4,7 @@ description: '记录 Cartridge #007 验证的单系数 theta_t 基线数据与�
   Mechanism-vs-Policy 边界：Cartridge 冻结最小硬件原语，复杂多时间尺度衰减巩固、侧向对冲抑制、防自激闭环与 M_world 耦合移交
   invoker 方案 C。'
 date: '2026-11-28'
+domain: architecture-ops
 ---
 
 # Cartridge #007 单系数动态门槛敏化实证与 Invoker 方案 C 移交边界

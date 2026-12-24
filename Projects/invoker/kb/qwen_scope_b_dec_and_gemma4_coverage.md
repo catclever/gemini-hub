@@ -4,6 +4,7 @@ date: '2026-11-22'
 description: Step 0.5 实测坑位记录：Qwen-Scope 编码不减 b_dec（apply_b_dec_to_input=False 将 Qwen3-8B
   L20 中文 FVU 从 0.9656 降至 0.4107，下游 Cartridge sae_loader 亦受影响）；decoderesearch/gemma-4-saes
   E2B 零 full_attention 层覆盖，E4B 仅 L35 覆盖且为纯英文 Pile 训练。
+domain: substrate-sae-corpus
 ---
 
 # Step 0.5 实测发现的预训练 SAE 物理约束

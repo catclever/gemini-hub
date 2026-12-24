@@ -4,6 +4,7 @@ description: '#053 实证定案：ValueForest 新增可选 winner_take_most_peak
   并翻转 dilemma_02/07，但双树权重和撞爆 0.320 帽触发 rep4=0.04–0.11），默认保留 winner_take_most；同时证实
   Cartridge #043 的 0.17 vs invoker 0.43–0.50 差异在下游卡带侧，并强化 #038 Route 2 必要性。'
 date: '2026-12-23'
+domain: slot3-attitude-cohab
 ---
 
 # ValueForest `WTM-sum` vs `WTM-peak` 实证规律与跨仓 `eff_gate` 边界定案（`#053`）

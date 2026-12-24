@@ -3,6 +3,7 @@ title: 下游移交契约：Slot 4 Concepts 稳健路由、多轮焦点、时间
 description: '记录下游 Cartridge #018 移交回 invoker 的 Slot 4 Concepts 原研契约：保留已验证的 Turn-Local
   Pre-Assistant 退火卸载通道，攻克去黑名单语义消歧与稳健小样本路由、多轮指代实体焦点状态机、正向时间线防剧透及胶囊载体形态消融。'
 date: '2026-12-01'
+domain: slot4-concepts
 ---
 
 # 下游移交原研契约：Slot 4 `Concepts` 稳健路由、多轮实体焦点、时间线与胶囊载体（承接 `Cartridge #018`）

@@ -3,6 +3,7 @@ title: 下游 Cartridge 分工对齐：机身通用 Afterglow 引擎与第 3 槽
 description: '确立 invoker 与下游 Cartridge「双引擎机身 × 四真槽卡带」原研契约：invoker #015 产出通用机身 Afterglow
   多通道余温引擎，新增 Attitude 原研任务攻克取代静态 Logic 的条件价值态度因果突触与多立场竞争仲裁。'
 date: '2026-12-01'
+domain: architecture-ops
 ---
 
 # 下游 Cartridge 分工对齐：机身通用 `Afterglow` 引擎与第 3 槽「条件价值态度（`Attitude`）」原研契约

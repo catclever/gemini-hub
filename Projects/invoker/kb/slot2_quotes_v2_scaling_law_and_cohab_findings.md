@@ -4,6 +4,7 @@ description: '#045 94→345 句 Scaling Law 与共栖评测结论：合入自适
   1.0020）；揭示 v2 对白全局极性翻倍（0.250 vs 0.125）但情节动作句（decisive_action/inner_thought）导致局部簇劫持；v2+ortho
   将 nudge 拉至历史最高 0.333、hard_sep vs #041 37.5%W(BCD 3:1)，综合最优暂仍为 #044 94 句精选版 0.458。'
 date: '2026-12-09'
+domain: slot2-cognition
 ---
 
 # Slot 2 Step 2 扩量（94 → 345 句）Scaling Law、负扩展诊断与全栈合居实证结论（#045）

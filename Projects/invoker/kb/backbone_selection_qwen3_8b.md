@@ -3,6 +3,7 @@ title: 主力底座拍板：Qwen3-8B（Step 1 后决策）
 description: Step 1 后拍板 Step 3 主力底座为 Qwen3-8B：全 36 层 full_attention 覆盖 L15–L27 风格密集区、低复读底噪
   (rep4=0.0106)、Colab L4 BF16 与 Mac MLX 8-bit 友好。
 date: '2026-11-25'
+domain: substrate-sae-corpus
 ---
 
 # 主力底座拍板：`Qwen3-8B`

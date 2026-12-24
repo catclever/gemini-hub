@@ -3,6 +3,7 @@ title: 世俗中文文学与维基百科负对照语料（Tier-A Lit）规范与
 description: Tier-A 世俗中文文学(91,821训/2,241留出/110作者)+维基负对照(35,000)+反聚类对(120,000)+BGE-M3
   fp16向量(129,062x1024)实测盘点、Drive ID 与 Route 2B 工程避坑。
 date: '2026-11-25'
+domain: substrate-sae-corpus
 ---
 
 # 世俗中文文学与维基百科负对照语料（Tier-A Lit）规范与实测盘点

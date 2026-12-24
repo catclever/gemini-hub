@@ -4,6 +4,7 @@ description: 'Task #018 星盘照准规（Alidade）在线语境门控去壳司�
   1.00 / rep4 0.0129 / 技术保留 1.00 / 多轮脱壳 1.00 / WMT21 ppl_ratio 1.1020）与四项核心机理发现，及下游
   Cartridge #009 消费契约。'
 date: '2026-11-30'
+domain: gearbox-alidade
 ---
 
 # 星盘照准规（Alidade）在线语境门控去壳司炉实证规律（#018）

@@ -3,6 +3,7 @@ title: Step 1 三基座实测规律与工程避坑卡片
 description: Alchemy v2.1 Step 1 实测避坑与机制结论：Qwen3.5-9B BF16 显存需求（A100）、Qwen-Scope 深层
   ΔCE 衰减错位、TopK=50 冷启动悖论与 Group B 亚阈值特性、圣经域词汇逃逸与跨轴极性冲突。
 date: '2026-11-23'
+domain: substrate-sae-corpus
 ---
 
 # Step 1 三基座实测规律与工程避坑卡片

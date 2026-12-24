@@ -7,6 +7,7 @@ description: 'Empirical findings from Task #029 Stage 1 validating the Self-Orga
   OOD win over #025 (0.80 vs 0.60), exact WMT21=1.0000 at 30 prototypes (0.96 ms),
   and concrete layer-sweep handoff to #030.'
 date: '2026-12-02'
+domain: slot3-attitude-cohab
 ---
 
 # Self-Organizing Value-Attitude Tree (`#029` Stage 1, Fixed `L15 -> L18`)

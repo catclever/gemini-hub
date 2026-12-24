@@ -4,6 +4,7 @@ description: Updated playbook for astromancy/ and top-level orrery/ four-layer a
   (pytest across arcana/goblins.forage/astromancy/orrery, 6 zero-RuntimeWarning CLI
   checks, and astromancy.oculus facade).
 date: '2026-11-30'
+domain: architecture-ops
 ---
 
 # Invoker / Magician 常用命令与本地制卡操作手册

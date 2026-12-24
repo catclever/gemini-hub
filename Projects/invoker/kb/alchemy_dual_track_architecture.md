@@ -5,6 +5,7 @@ supersedes: Alchemy v2 (2026-11-19)
 description: Alchemy v2.1 修订规范（2026-11-21）：Step0.5 预检→Step1 三基座平等量化对比→Go/No-Go→Step3
   主线；rel_jepa 移出关键路径改为 SubspaceBank(2+ΔK+门控) 并行研究线；语料 Tier-A/Tier-B 隔离；Soft Clamp
   禁用全局 softplus 托底；独立裁判；三基座物理契约与 MLX 精度红线。
+domain: architecture-ops
 ---
 
 # Invoker / Alchemy v2.1 架构决策与铁律档案

@@ -8,6 +8,7 @@ description: '#037 empirical findings & 3-way double-blind audit (#036 pure_form
   tradeoff—confirming #036 pure_format_delta as canonical default for ValueTree ab7
   (0.70/1.80) and #037 v3 as verified optional embodied-roleplay profile.'
 date: '2026-12-07'
+domain: gearbox-alidade
 ---
 
 # Embodied First-Person Speaker Footing Pure-Delta Clutch (`#037`: `pure_embodied_delta`) — Empirical Findings & Layer-0 Boundary Law

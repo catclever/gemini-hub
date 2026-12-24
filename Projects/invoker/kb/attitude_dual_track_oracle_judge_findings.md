@@ -5,6 +5,7 @@ description: 'Task #034 双轨独立立场语义 LLM 裁判引擎（arcana/oracl
   条假阳性，证实 +Full_Stack 并非冲刷反而协同拉升语义对齐 0.30->0.50 (1.667x)、#033 高覆盖零-SAE hcL20 对 ref030
   零败绩并包揽历史 Top 3，并锁定 4 道 0/29 RLHF 世俗妥协硬骨头作为 Option A 精准手术坐标。'
 date: '2026-12-03'
+domain: oracle-eval
 ---
 
 # 双轨独立立场语义 LLM 裁判引擎与 `#030`/`#033` 历史结果复审实证规律（`#034`）

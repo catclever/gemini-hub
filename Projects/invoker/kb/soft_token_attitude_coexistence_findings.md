@@ -6,6 +6,7 @@ description: 'Empirical findings & Cartridge v2.6 contract (#036): TurnProbeIsol
   retention), 0.20 capitulation, 1.80 coherence (+0.30 over solo/legacy), 80% W /
   0% L vs base, and 70% overall win vs solo on Qwen3-8B 8-bit MLX.'
 date: '2026-12-06'
+domain: gearbox-alidade
 ---
 
 # Soft-Token Coexistence, Turn-Probe Isolation & Pure Format-Delta Gearbox (`#036`)

@@ -6,6 +6,7 @@ description: '#050 Lead-Window Anti-Capitulation & Dynamic Joint Cap empirical f
   last-token) blind spot (17-19/24 identical first 10 chars) and Slot 2 both-sides
   framing.'
 date: '2026-12-10'
+domain: slot3-attitude-cohab
 ---
 
 # Slot 3 Lead-Window Anti-Capitulation & Token-0 Blind Spot Findings (#050)

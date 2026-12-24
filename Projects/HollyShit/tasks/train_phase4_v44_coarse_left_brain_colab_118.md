@@ -2,7 +2,7 @@
 id: train_phase4_v44_coarse_left_brain_colab_118
 title: 'Route A Stage A1-Train: Phase 4 v4.4 Coarse-Conditional Left Brain Trainer
   & Colab L4 Run'
-status: active
+status: completed
 priority: high
 tags:
 - phase4-v44
@@ -43,3 +43,18 @@ Relevant KB docs:
   - PVE 路径：`/root/colab_staging/_tasks/holly_p4_v44_a1_v1/{driver_p4_v44_a1.sh, vm_run_p4_v44_a1.py}`，`PID=1978727`（`PPID=1` 常驻，`MAX_CYCLES=240`，`180s` 轮询）。
   - 策略：单赢家 `A100 -> L4` 依次回退（每轮先抢 A100，`503` 且确认 `0` 活跃会话后再试 L4；VM 内按显存自适应 `128×2` / `64×4`，统一 `eff_bs=256`，纯 Python Drive REST v3 零 `rclone`）。
   - Cycle 1 实测两边 `503`（`catclever` 余额 `3373.28 CU`，`0.00/hr`，`0` 活跃会话），已进入无人值守自动轮询。
+
+## Stage A1 终版完成与实测证据（2026-12-24）
+1. **质量与功能验证**
+   - Stage A1-Prep：`65,000` 轮（`661` 条 Val-1000 去重），`9` 个 FP16 分片，保留 `203,691 / 247,497` 拍（`82.3%` 通过 `Cos@128 >= 0.45`）。
+   - Stage A1-Train `eval_step_020000`（`Val-1000`）：
+     - `clean_k64`: `RT=0.7760 (+0.0492), SemR@1=0.8672, BigramF1=0.3081 (+0.1205)`
+     - `clean_k128`: `RT=0.8617 (+0.0073), SemR@1=0.9531, BigramF1=0.4531 (+0.0844)`
+     - `v6_tf_fused_k128`: `RT=0.6871 (+0.0255), SemR@1=0.5625, BigramF1=0.2275 (+0.0666)`
+     - `v6_tf_fused_k64`: `RT=0.6178 (+0.0100), SemR@1=0.4531, BigramF1=0.1565 (+0.0527)`
+     - Gate 3 PASS：`SwapWin=95.3%, CondSwap=100.0%, zero_mean SemR@1=0.0156`
+     - `k1024_retention`: `RT=0.9628, SemR@1=0.9830, CharAcc=0.4435 (-0.2884), EntRec=0.6150 (-0.1200), NonStut=0.9878`
+   - 本地 MPS 80 条 `k=1024` 并排真句对照（`compare_098_vs_v44_k1024.py`）：定位退化根因为漏字/漏数字/漏空格（如 `GCD (108, 36)->(108, 6)`、`2008->08`、`outputs->outpts`），非无害同义改写。
+2. **交付与环境流向**
+   - 算力账单：`catclever` 余额 `3353.04 CU`（总计花费 `20.24 CU`），已停机归零（`0.00/hr`、`0` 活跃会话）。
+   - Drive & 本地权重已就位：`checkpoints/p4_v44_coarse_left_brain/phase4_v44_coarse_left_brain.safetensors`（`295,152,124` B）+ 全部里程碑报告；KB 已记录 `kb/phase4_v44_coarse_left_brain_a1_118.md`。

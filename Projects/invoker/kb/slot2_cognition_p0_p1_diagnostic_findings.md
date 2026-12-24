@@ -5,6 +5,7 @@ description: 'Task #042 Slot 2 零合成原著 P0+P1 诊断全量实证：零合
   所致；同语体轴 B 跨语体迁移 AUC=0.791 且技术题 0% 误判；零合成 PCA-8 话题子空间 P_T 全层四形态 AUC=1.000；单层 1D 静推测出静态原著对吐槽/诱导的顺从边界，给出
   P2+P3 有条件 GO 建议。'
 date: '2026-12-08'
+domain: slot2-cognition
 ---
 
 # Slot 2（Cognition）零合成原著 P0 + P1 诊断原研实证与 Go/No-Go 结论（Task `#042`）

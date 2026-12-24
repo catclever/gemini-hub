@@ -5,6 +5,7 @@ description: 'Auto Golden Layer Finder (#032) V3 cross-model centroid-scale prox
   Qwen2.5-7B-Instruct, Gemma-4-E4B-it, mean Spearman rho +0.560), runtime massive-activation
   sink guard, and cross-model chat template findings.'
 date: '2026-12-23'
+domain: substrate-sae-corpus
 ---
 
 # Auto Golden Layer Finder (`orrery/layer_finder.py`) & Cross-Model Empirical Laws (`#032`)

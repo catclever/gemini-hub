@@ -4,6 +4,7 @@ description: '#044 Slot 2×Slot 3 错层解耦与共享层正交+联合剂量协
   创 All=0.4583/BCD=0.4444 新高并三杀 Bare(70.8%)/#043(41.7%)/#041(29.2%, BCD 33.3% vs 16.7%)，WMT21=1.0084、rep4=0.0173、0/3串扰；hard_sep
   L15/18 获 BCD=0.4444、direct=1.000 并把 c1c2a 救回 3×。'
 date: '2026-12-08'
+domain: slot3-attitude-cohab
 ---
 
 # Slot 2 × Slot 3 解耦架构、共享层子空间正交化与四槽联合剂量协变实证结论（#044）

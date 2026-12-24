@@ -3,6 +3,7 @@ title: Step 3 Route 2B 定制 SAE 与稀疏元丹炉实测发现
 description: Step 3 Route 2B 在 Qwen3-8B (Colab L4 BF16 4M tokens + Mac MLX 8-bit)
   全流程实测、p75 物理水位校准闭环与散文流形验证发现（#005 Option A）。
 date: '2026-11-27'
+domain: substrate-sae-corpus
 ---
 
 # Alchemy v2.1 Step 3（`#005`）Route 2B 定制分区套娃 SAE 与稀疏元丹炉实测记录

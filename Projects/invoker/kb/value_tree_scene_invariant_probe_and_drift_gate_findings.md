@@ -4,6 +4,7 @@ description: 'Task #041 Scheme C 实证定型：ValueTree C0纯客观硬死区�
   1.0->0.0)、C2 Tap A pre-splice意图探针(零场景门控8.65x、方差收敛5.4x)与克制版Tap B干净残差锁存(+50~67% BCD
   Oracle对齐)，附Qwen3-8B双角色全栈gemini-4-hydrogen双盲实测。'
 date: '2026-12-07'
+domain: slot3-attitude-cohab
 ---
 
 # ValueTree 去场景依赖探针与端水滑坡自检门控（Scheme C / Task `#041` 实证定型）

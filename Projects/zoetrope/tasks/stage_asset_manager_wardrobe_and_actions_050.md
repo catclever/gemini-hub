@@ -1,7 +1,8 @@
 ---
 id: stage_asset_manager_wardrobe_and_actions_050
 title: 舞台统一资产管理平台（服装衣橱 × 整套穿搭 × 动作与姿态库）
-status: in_review
+status: completed
+completed_at: 2026-12-24T04:33:36.457Z
 priority: high
 tags:
 - asset-manager

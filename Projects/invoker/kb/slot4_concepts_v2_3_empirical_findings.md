@@ -6,6 +6,7 @@ description: 'Task #027 在 Qwen3-8B (8-bit MLX) + Qwen-Scope W64K L12/L15 上�
   fade_start_step=None + fade_capsule=False 纯轮内常驻根治 64 步失忆；并经去刻意化对照实证确立「自然陈述正文+轻量双语态补齐」与「无上帝视角诚实当下态（废除双耳完好/尚未开店反向补丁）」两项
   Cartridge #011 核心制卡范式。'
 date: '2026-12-02'
+domain: slot4-concepts
 ---
 
 # 第 4 槽 `Concepts` 原研实证规律与 `Cartridge v2.3` 声明式毕业规范（`#027` · `orrery/concepts.py`）

@@ -6,6 +6,7 @@ description: 'Task #031 在 Qwen/Qwen3-8B (8-bit MLX) 上完成第 4 槽 Concept
   1-hop 正式定案为 semantic_gated_1hop (max_depth=1)；Turn-Local 物理容量上限锁定 K<=3 (<=240 tokens)
   无列表符短行分槽，六组件休眠 WMT21 ppl_ratio=1.0125，3 槽焦点支持活跃上下文 6 字短指代追问与单轮切题清零。'
 date: '2026-12-02'
+domain: slot4-concepts
 ---
 
 # 第 4 槽 `Concepts v2` 原研实证规律与 `Cartridge v2.4` 自索引多胶囊规范（`#031` · `orrery/concepts_v2.py`）

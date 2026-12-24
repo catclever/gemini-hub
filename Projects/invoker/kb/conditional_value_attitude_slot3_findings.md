@@ -5,6 +5,7 @@ description: 'Task #025 在 Qwen/Qwen3-8B (8-bit MLX) + Qwen-Scope W64K (L15->L1
   = 0.000000）、双因子 A⊗B 零误触（WMT21 ppl_ratio = 1.000000，闲聊/技术 0% 误触）、8 规则偶极抑制 + Top-2
   WTM 仲裁、Afterglow 四通道脉冲退火及 Cartridge v2.3 声明式导出规范。'
 date: '2026-12-02'
+domain: slot3-attitude-cohab
 ---
 
 # 卡带第 3 槽「条件价值态度（`Attitude`）」跨层因果突触回路与多立场偶极仲裁实证规律（`#025`）

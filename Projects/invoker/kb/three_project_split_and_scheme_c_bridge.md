@@ -3,6 +3,7 @@ title: 三项目分工定案与 Invoker 方案 C（跨层稀疏突触桥 M_world
 description: 锚定三项目分工定案（Cartridge 方案 A、inner_vision 方案 B、invoker 方案 C），明确 invoker 接下来聚焦动态门槛敏化
   PoC 与跨层稀疏条件突触桥 M_world 研究。
 date: '2026-11-27'
+domain: architecture-ops
 ---
 
 # 三项目分工定案与 Invoker 方案 C 研究路线

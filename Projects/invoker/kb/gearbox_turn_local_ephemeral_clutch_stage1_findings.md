@@ -5,6 +5,7 @@ description: '#021 Stage 1A/1B 在 Qwen/Qwen3-8B (8-bit MLX) 上验证 Turn-Loca
   散文脱壳 / 1.00 多轮脱壳 / 1.00 技术保留 (g=0) / 1.0000 独立新闻 PPL (0 误触)，并附 _FrozenPrefixConcatCache
   工程解法与下游 Cartridge 消费契约。'
 date: '2026-11-30'
+domain: gearbox-alidade
 ---
 
 # 瞬态局部软前缀变速箱（Gearbox v2 Stage 1A/1B）实证规律与下游消费契约 (#021)

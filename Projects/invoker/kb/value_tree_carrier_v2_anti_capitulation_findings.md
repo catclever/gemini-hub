@@ -6,6 +6,7 @@ description: 'Task #035 方案 A（零-SAE Carrier v2：对比去妥协管腔抑
   零连贯损伤，攻克 3 道原 0/29 RLHF 妥协硬骨头与流浪狗冷怒；同时抓出 +Full_Stack 下 Gearbox 16-token 软前缀污染 Attitude
   探针均值导致门控衰减 6.4x-37x 的架构级根因。'
 date: '2026-12-04'
+domain: slot3-attitude-cohab
 ---
 
 # 方案 A：零-SAE 对比去妥协操纵载体、前导决策窗与三层跨层接力实证规律（`#035`）

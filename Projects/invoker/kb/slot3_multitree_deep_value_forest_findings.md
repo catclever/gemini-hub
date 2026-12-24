@@ -12,6 +12,7 @@ description: '#049 Slot 3 多棵深层价值森林（ValueForest）架构实证�
   达 All=0.458/BCD=0.444（平历史最高）/rep4=0.0184（较 #047 降 2.5x）/WMT21=1.00014 且三杀 Base/#041/#048；#048
   动态正交共栖 s3=1.0 rep4 降至 0.0146（dyn_ret 94.1–95.7%）并在 forest_c1_c2a s3_100 上双盲同时净胜
   Base/#041/#047/#048。'
+domain: slot3-attitude-cohab
 ---
 
 # Slot 3 多棵深层价值森林（ValueForest）架构实现与 345×345 对照实证结论（#049）

@@ -1,7 +1,7 @@
 ---
 id: auto_golden_layer_finder_cross_model_032
 title: 跨模型免生成自动寻层协议（双指标 + 去各向异性校正 Auto-Layer Finder）多基座验证与工程落地
-status: in_review
+status: completed
 priority: medium
 tags:
 - scheme-c

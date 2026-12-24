@@ -94,3 +94,10 @@ session: conversation://8a6ac7ad-5f71-4034-be92-f200ea10fe79
    - 新增模块：[pipeline/garment_gen.py](file:///Users/kael/Projects/zoetrope/pipeline/garment_gen.py)、[web/garment_gen_controller.js](file:///Users/kael/Projects/zoetrope/web/garment_gen_controller.js)、[Tests/test_garment_gen_backend_051.py](file:///Users/kael/Projects/zoetrope/Tests/test_garment_gen_backend_051.py)、[Tests/test_garment_gen_web_051.py](file:///Users/kael/Projects/zoetrope/Tests/test_garment_gen_web_051.py)；
    - 合并更新：`server.py`、`web/index.html`、`web/styles.css`、`web/player.js`、`web/ui_bindings.js`（原文件备份于 `/tmp/zoetrope_bak_051/`，临时 `_task_051` 草稿已清理）；
    - 架构规范已沉淀至 `kb/zoetrope_in_stage_image_to_garment_studio_051_spec.md`，当前任务置为 `in_review` 待用户在浏览器舞台实机验收。
+
+### `#053–#057` 新物理兼容复核与顺手收口（2026-12-24）
+- **兼容复核**：在 `#053–#057`（稳健权重迁移 + A/A+/B 三档受限 XPBD + 通用肢体顶起布料）全部合入后，复跑 `Tests/test_garment_gen_web_051.py` + `Tests/test_asset_manager_web_050.py` + `Tests/test_stage_consolidation.py`（**16/16 OK, 2.368s**）及 `test_garment_gen_backend_051` `test_01–04`（**4/4 OK, 4.170s**），确认 `#051` 生成的自定义单品零改动自动命中目标 `partId` 的三档物理与 `#057` 顶起机制。
+- **顺手收口**：
+  1. `pipeline/garment_gen.py`：`build_part_uv_template` 的 `_UV_TEMPLATE_CACHE` 键纳入 `glb_mtime_ns`，后续重导 GLB 无需重启 `server.py` 即可自动刷新 UV 掩码；
+  2. `web/index.html`：修正 `#garment-gen-exotic-details` 标题错字（`重烘培` → `重烘焙`）；
+  3. 验证：`.venv/bin/python -m unittest Tests.test_garment_gen_backend_051.TestGarmentGenBackend051.test_01_uv_template_rasterizer_real_glbs_and_fallback Tests/test_garment_gen_web_051.py -v` -> **Ran 5 tests in 0.772s — OK**；已通过 `env-manager` 重启 `stage` 服务。

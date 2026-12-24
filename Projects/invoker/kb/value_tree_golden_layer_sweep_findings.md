@@ -9,6 +9,7 @@ description: 'Stage 2 (#030) golden layer (L_probe*, L_steer*) & steering carrie
   75.0%/83.3% +Full_Stack, WMT21=0.999507); L15->L17 dominates pure-SAE; plus Woodbury
   RMS-scale & HF Xet fallback engineering gotchas.'
 date: '2026-12-02'
+domain: slot3-attitude-cohab
 ---
 
 # Stage 2 Golden Layer `(L_probe*, L_steer*)` & Steering Carrier Empirical Specification (`#030` · `orrery/value_tree_sweep.py`)

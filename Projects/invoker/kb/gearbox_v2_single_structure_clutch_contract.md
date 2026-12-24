@@ -5,6 +5,7 @@ description: Canonical single-clutch gearbox_v2_clutch (P_prose across zh/en/ja/
   with zero self_attn hook overhead, explicit integer fade backward-compatible), and
   Cartridge consumption contract.
 date: '2026-12-02'
+domain: gearbox-alidade
 ---
 
 # Gearbox v2 Single-Clutch Pure-Structure Contract (`gearbox_v2_clutch`)

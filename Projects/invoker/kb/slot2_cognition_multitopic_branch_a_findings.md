@@ -4,6 +4,7 @@ description: '#043 Branch-A 100% 零合成多话题子空间自门控 Slot 2 引
   在 8-bit MLX 上实现 BCD=0.3889（全历史最高，破 nudge）、WMT21=1.0160（较旧 SAE 1.2186 干净 14×）、vs
   旧 SAE 29.2%/25.0% 净胜、0/3 技术串扰；并记录倒 U 剂量定律与全栈合居 L20 共层冲突根因。'
 date: '2026-12-08'
+domain: slot2-cognition
 ---
 
 # Slot 2 (Cognition) Branch-A · 100% 零合成多话题子空间自门控跨层残差引擎实证结论（#043）

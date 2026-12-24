@@ -5,6 +5,7 @@ description: 'Task #052 12月 gemini-4-hydrogen 账单复盘（12,115 条缓存 
   与 gemini-3.5-flash-lite、thinkingLevel/thinkingBudget 自动适配、Append-Only JSONL 分命名空间缓存、无硬熔断双阶段
   Token/费用透明汇报）。'
 date: '2026-12-23'
+domain: oracle-eval
 ---
 
 # 通用分层裁判引擎架构契约与 12 月 Gemini 账单复盘（`#052`）

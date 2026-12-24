@@ -4,6 +4,7 @@ description: 2026-11-30 重构定案（#023）：将 astrolabe 统一更名为 -
   astromancy.oculus 窄探针目镜门面（FeatureProbe Protocol），确立严格四层单向 DAG（arcana <- goblins.forage
   <- astromancy <- orrery）。
 date: '2026-11-30'
+domain: architecture-ops
 ---
 
 # Magician / Invoker 秘法命名架构宪章（`arcana` + `goblins/forage` + `astromancy` + `orrery` + `vault`）

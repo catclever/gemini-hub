@@ -1,7 +1,7 @@
 ---
 id: vocal_key_alignment_dtw_api_010
 title: T4：清唱定调引擎（Subsequence DTW + 色度兜底）与同步 API
-status: in_review
+status: completed
 priority: high
 tags:
 - mvp

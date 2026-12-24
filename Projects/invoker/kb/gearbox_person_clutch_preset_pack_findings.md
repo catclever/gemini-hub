@@ -7,6 +7,7 @@ description: '#040 out-of-the-box standalone Gearbox person preset pack (vault/s
   zero delta), while experimental 1p_dialogue proves suppressing action verbs in Layer-0
   truncates ab7 stance (0%W/80%L vs 0p_format).'
 date: '2026-12-07'
+domain: gearbox-alidade
 ---
 
 # Out-of-the-Box De-Shell + Grammatical Person Single-Clutch Preset Pack (`#040`)

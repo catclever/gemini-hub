@@ -8,6 +8,7 @@ description: '#050 v2 Token-0 Prefill Last-Token empirical findings: 52/52 tests
   proved story-mined V_anti is orthogonal to Qwen3-8B''s general RLHF rhetorical-agreement
   reflex.'
 date: '2026-12-10'
+domain: slot3-attitude-cohab
 ---
 
 # Slot 3 Lead-Anti Token-0 (v2) Empirical Law & RLHF Sycophancy Boundary (#050 v2)
