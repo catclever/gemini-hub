@@ -2,7 +2,7 @@
 id: xiaoan_leg_proportion_calibration_047
 title: 小安双腿比例收细校准与 Live 2.0 下装资产同步重建
 status: completed
-completed_at: 2026-12-24T09:16:22.546Z
+completed_at: 2026-12-24 09:16:22.546000+00:00
 priority: medium
 tags:
 - mannequin

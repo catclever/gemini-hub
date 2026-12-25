@@ -1,13 +1,14 @@
 ---
 title: Cartridge 研发与测试运维手册 (Playbook)
-description: Cartridge v2.6 标准环境管理、226 项全量单测、BookSoulLedger + Mode A/B + ConceptAtlas
-  v2 forge.py 四槽制卡总管线、胶囊两阶段炼囊及 play/compare/evaluate 运行手册。
-date: '2026-12-22'
+description: Cartridge v2.7 标准环境管理、302 项全量单测、单 L24 Style + 零摘要 BookActivator Slot
+  2 + ValueForest 自动寻层/c2a_tapa_bal + 1D 动态正交 + ConceptAtlas v2 hard_gate 的 forge.py
+  四槽制卡与 play/compare/evaluate 运维手册。
+date: '2026-12-25'
 ---
 
-# Cartridge v2.6 研发与测试运维手册 (Playbook)
+# Cartridge v2.7 研发与测试运维手册 (Playbook)
 
-> **说明**：本手册覆盖现行 `LSA-Cartridge v2.6` 环境同步、226 项全量单测、四真槽全编译制卡总管线（`pipeline/forge.py`：Style + 零合成 Slot 2 + 零-SAE Slot 3 Value Forest/Token-0 + Slot 4 `concept_atlas_v2_4`）、胶囊两阶段解耦炼制、量化评测与双后端运行命令。
+> **说明**：本手册覆盖现行 `LSA-Cartridge v2.7` 环境同步、302 项全量单测、四真槽全编译制卡总管线（`pipeline/forge.py`：单 `L24` 低冲突反鸡汤 `Style` `#037` + 零摘要整书 `BookActivator` `#046` 或零合成多话题 `Slot 2` + 零-SAE `Value Forest` / 跨模型自动寻层 / `c2a_tapa_bal` / `WTM-sum` `#044` + 1D `active_delta` 动态正交 `#045` + `Slot 4 concept_atlas_v2_4` `hard_gate` & `strict_no_write` `#047`；原 `#046` 实验性 `ISM` 已于 `#048` 彻底剥离）、胶囊两阶段解耦炼制、量化评测与双后端运行命令。
 
 ---
 
@@ -17,7 +18,7 @@ date: '2026-12-22'
   ```bash
   uv sync
   ```
-- **运行全部单元测试（20 套正规单测文件、共 226 项；请在具备 Apple Metal GPU 访问权限的宿主机环境运行）**：
+- **运行全部单元测试（302 项全量回归；请在具备 Apple Metal GPU 访问权限的宿主机环境运行）**：
   ```bash
   uv run --no-sync python -m unittest discover -s Tests -p "test_*.py" -v
   ```
@@ -30,7 +31,7 @@ date: '2026-12-22'
 
 ## 一、统一四真槽制卡流水线（`pipeline/forge.py`）
 
-默认配置文件：`pipeline/config.yaml`（中文 `Style` 默认 `PP-MSAE L18+L24`；`Slot 2 Cognition` 默认零合成多话题引擎 `mode_a: L15/20/22` 或 `mode_b: L15/18`；`Slot 3 Attitude` 默认 `ValueForest` `probe=[20], steer=[20,22,24]` + `lead_anti=true`；`Slot 4 Concepts v2` 默认自动编译 `concept_atlas_v2_4` [`dual_mood_centered` + `semantic_gated_1hop`, `max_active=3`, `max_tokens=240`, `fade_start_step=null`]；默认机身离合器锁定 `0p_format`；`Qwen/Qwen3-8B` 严禁 `4bit`）。
+默认配置文件：`pipeline/config.yaml`（`Style` 单 `L24` `group_a_active_only, alpha=0.65, max_delta_ratio=0.09, k=12`；`Slot 2 Cognition` 支持 `--slot2_source book_activator` 零摘要整书 `L18/20/22` 或默认 `book_ledger` 多话题引擎；`Slot 3 Attitude` `ValueForest` `WTM-sum` + `c2a_tapa_bal` + `lead_anti=true` + `--slot3_auto_layers`；`Slot 4 Concepts v2` `concept_atlas_v2_4` + `hard_gate` + `strict_no_write`；机身默认 `0p_format` 纯格式差值离合器；`Qwen/Qwen3-8B` 严禁 `4bit` 与 `linear_attention`）。
 
 ### 1. 仅执行 LLM 文本挖掘与缓存（无需 GPU / 模型权重，`--extract_only`）
 ```bash
@@ -41,23 +42,38 @@ uv run python pipeline/forge.py \
   --extract_only
 ```
 
-### 2. 基于 `BookSoulLedger` + 胶囊包一键锻造完整四槽 Mode A 精装共栖卡带（含出厂门禁）
+### 2. 一键锻造 `v2.7` 四槽 Mode A 精装共栖卡带（零摘要 `BookActivator` Slot 2 + 出厂门禁）
 ```bash
 uv run --no-sync python pipeline/forge.py \
   --book 小王子/小王子.txt \
   --book_ledger pipeline/output/LittlePrince_book_soul_ledger_v2 \
   --capsule_pack pipeline/output/LittlePrince_v24_merged_all_v2 \
   --slots style,cognition,attitude,concepts \
+  --slot2_source book_activator \
   --cohab_mode mode_a \
   --backend auto \
   --precision auto \
   --model Qwen/Qwen3-8B \
   --ppl_texts_file pipeline/input/modern_transfer_30.txt \
-  --output_dir cartridges/Qwen3-8B_小王子_v2_6_full_mode_a
+  --output_dir cartridges/Qwen3-8B_小王子_v2_7_book_act_mode_a
 ```
-*(若沿用既有卡带的 Style 切片而仅重编 Slot 2 + Slot 3 + Slot 4，可加 `--base_card <old_card>` 并将 `--slots` 设为 `cognition,attitude,concepts`；生成热插拔零耦合 Mode B 卡带时改 `--cohab_mode mode_b`；跳过图谱编译可加 `--skip_concept_compile`。)*
 
-### 3. 纯炼第 4 槽概念胶囊底包（跳过大模型加载与门禁）
+### 3. 零 LLM 增量热换 Slot 2 为 `v2.7 BookActivator`（无损复用既有卡带 Slot 1/3/4）
+```bash
+uv run --no-sync python pipeline/forge.py \
+  --book 小王子/小王子.txt \
+  --base_card cartridges/Qwen3-8B_小王子_v2_6_full_mode_a \
+  --slots cognition \
+  --slot2_source book_activator \
+  --cohab_mode mode_a \
+  --backend auto \
+  --precision auto \
+  --model Qwen/Qwen3-8B \
+  --output_dir cartridges/Qwen3-8B_小王子_v2_7_book_act_mode_a
+```
+*(若沿用 `BookSoulLedger` 零合成多话题通路，改用 `--slot2_source book_ledger`；生成热插拔零耦合 Mode B 卡带时改 `--cohab_mode mode_b`；跨模型自动寻层可加 `--slot3_auto_layers`；跳过图谱编译可加 `--skip_concept_compile`。)*
+
+### 4. 纯炼第 4 槽概念胶囊底包（跳过大模型加载与门禁）
 ```bash
 uv run python pipeline/forge.py \
   --book 小王子/小王子.txt \
@@ -93,12 +109,12 @@ uv run python -m pipeline.miners.capsules.overlay_miner \
 
 ## 三、量化评测与双后端交互运行验证
 
-1. **量化基准与 Pre-Assistant 门禁评测（`pipeline/evaluate.py`，支持 v2.6 共栖与分槽消融）**：
+1. **量化基准与 Pre-Assistant 门禁评测（`pipeline/evaluate.py`，支持 v2.7 共栖与分槽消融）**：
    ```bash
    uv run --no-sync python pipeline/evaluate.py \
      --backend auto \
      --model_path Qwen/Qwen3-8B \
-     --cartridges cartridges/Qwen3-8B_小王子_v2_6_full_mode_a \
+     --cartridges cartridges/Qwen3-8B_小王子_v2_7_book_act_mode_a \
      --cohab_mode mode_a \
      --input_file pipeline/input/modern_transfer_30.txt \
      --ppl_texts_file pipeline/input/test_sentences.txt
@@ -110,12 +126,11 @@ uv run python -m pipeline.miners.capsules.overlay_miner \
    uv run --no-sync python play.py \
      --backend auto \
      --model_path Qwen/Qwen3-8B \
-     --cartridge cartridges/Qwen3-8B_小王子_v2_6_full_mode_a \
-     --concept_persona 小王子
+     --cartridge cartridges/Qwen3-8B_小王子_v2_7_book_act_mode_a
    ```
    - 常用运行参数：
-     - 机身人称预设：`--gearbox_preset {0p_format,1p_embodied,2p_direct,3p_narrator}`
-     - 概念图谱热挂与限知：`--concept_atlas <p1,p2>`、`--concept_stage <n>`、`--concept_persona <name>`、`--concept_router`、`--concept_1hop`、`--no_concepts`
+     - 机身人称预设：`--gearbox_preset {0p_format,1p_embodied,2p_direct,3p_narrator}`（默认 `0p_format`）
+     - 概念图谱热挂与限知：`--concept_atlas <p1,p2>`、`--concept_stage <n>`、`--concept_persona <name>`（默认 `None` 客观旁白）、`--concept_router`、`--concept_1hop`、`--no_concepts`
      - 跨槽混搭：`--cognition_card <dir> --attitude_card <dir> --cohab_mode mode_b`
    - REPL 运行时指令：
      - `/concepts [on|off|stage <n|all>|persona <id|none>|router <mode>|1hop <mode>|mount <p>|unmount|stats|explain]`
@@ -128,6 +143,6 @@ uv run python -m pipeline.miners.capsules.overlay_miner \
    uv run --no-sync python compare.py \
      --backend auto \
      --model_path Qwen/Qwen3-8B \
-     --cartridge cartridges/Qwen3-8B_小王子_v2_6_full_mode_a \
+     --cartridge cartridges/Qwen3-8B_小王子_v2_7_book_act_mode_a \
      --cartridge_b cartridges/Qwen3-8B_小王子_v2_6_mode_b
    ```

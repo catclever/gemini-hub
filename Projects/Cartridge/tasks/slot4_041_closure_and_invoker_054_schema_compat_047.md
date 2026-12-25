@@ -29,3 +29,5 @@ session: conversation://2a8f1a2f-4a0a-42e4-bebf-281a4a3cdaef
 
 ## 验证结论
 - [x] 核心逻辑已实现并通过验证
+
+- **本地交付 Commit**：`main@e728f24`（`pipeline/runtime/concept_atlas_v2.py`、`Tests/test_concept_atlas_v2_4.py`，+43 行）。

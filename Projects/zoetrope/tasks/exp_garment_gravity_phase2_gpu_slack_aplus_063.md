@@ -1,7 +1,7 @@
 ---
 id: exp_garment_gravity_phase2_gpu_slack_aplus_063
 title: 实验 Phase 2：Class A+/A 免重烘焊接松弛场与 GPU 重力稳态垂坠
-status: in_review
+status: completed
 priority: medium
 tags:
 - experiment

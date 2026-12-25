@@ -1,7 +1,7 @@
 ---
 id: history_view_dom_unmount_160
 title: 历史视图关闭时卸载列表 DOM 并在重开时从内存缓存瞬时重建
-status: in_review
+status: completed
 priority: high
 tags:
 - performance
@@ -38,3 +38,7 @@ CDP 实时 DOM 审计发现 `#leviosa-history-view` 关闭（`display: none`）�
 ### 2. 交付追踪
 - 已由 `merger` 备份至 `web/history_view.bak.js` 并合并至 `/Users/kael/Library/Services/taichi/apps/com.google.antigravity/web/history_view.js`，已热重载生效。
 - 待用户验收后标记 `completed` 并视需要同步 Git 仓库。
+
+### 3. 最终交付与推送记录
+- **用户验收**：已确认通过。
+- **Git 同步与推送**：已将 `web/history_view.js` 同步至 `/Users/kael/Projects/antigravity-leviosa`，随 `#159`、`#161` 一并提交 `339025c` 并推送至 `origin/main`（`48206d5..339025c`）。

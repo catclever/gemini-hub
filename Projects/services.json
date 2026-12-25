@@ -44,14 +44,14 @@
     {
       "id": "tunnel",
       "project": "Rameau",
-      "name": "工作台端口转发 (CT107:9517→localhost:8000)",
+      "name": "工作台端口转发 (CT107:9517→localhost:5217)",
       "target": "local",
-      "cmd": "ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:8000:172.16.51.7:9517 pve",
+      "cmd": "ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:5217:172.16.51.7:9517 pve",
       "cwd": "/Users/kael/Projects/Rameau",
-      "port": 8000,
-      "url": "http://localhost:8000/",
+      "port": 5217,
+      "url": "http://localhost:5217/",
       "group": "preview",
-      "pinned": true
+      "pinned": false
     }
   ],
   "configs": []

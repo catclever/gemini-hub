@@ -1,7 +1,7 @@
 ---
 id: cloth_pose_bidirectional_restraint_and_extreme_pose_065
 title: 动作×服装双向张力约束、可控弹力与极限姿态防撕裂引擎
-status: in_review
+status: completed
 priority: high
 tags:
 - cloth-physics
@@ -69,3 +69,26 @@ session: conversation://402a8dcf-1022-4310-a8dc-d77008286e13
 - 新增纯 ES 核心与单测：`web/live_cloth_restraint.js`、`Tests/test_cloth_pose_restraint_065.py`
 - 三方无损合入文件（完整保留 `#063` 改动与 `.bak.*` 备份，并另存 `.bak_065.*` 备份待验收清理）：`web/live_cloth_xpbd.js`, `web/live_gbuffer.js`, `web/live_stage_controller.js`, `web/player.js`, `web/ui_bindings.js`, `web/index.html`, `Tests/visual_regression_harness.py`
 - Chrome 视觉审图输出：`/Users/kael/.gemini/antigravity/brain/402a8dcf-1022-4310-a8dc-d77008286e13/scratch/p65_visual_qa/sheet_cloth_restraint_065.jpg`（及同目录 Sheets A/B/C/D）
+
+### 3. R2 方案 A 零穿壁返工验收（修复初版 Sheet R 劈叉/高抬腿穿墙问题）
+- **根因修正**：
+  - 废除初版 `computeLimbEscapeGate` 关闭 `#057` 单侧腿部推开的缺陷，修复 `> 90°` 高抬腿 `d_world` 法线反向；
+  - `computeExtremeSkirtRideUpParams` 改为按真实裙长 `restSkirtLengthM`（移除 `24 cm` 硬上限）区分双腿劈叉全高底边风琴上掀与单腿抬高过头单侧半球底边翻掀，守住封闭裙筒拓扑不变量（腿只从底边裙口露出，绝不穿壁）。
+- **新增 Möller–Trumbore 三维穿壁硬门禁**：
+  - `Tests/test_cloth_pose_restraint_065.py` 对 4 条骨骼中轴线段（`UpLeg->Leg`, `Leg->Foot`）与最终渲染裙面所有三角做精确求交，双角色 × 三款裙装 × `160°` 劈叉 & `145°` 抬腿过头 **12/12 + 站/坐姿全部 `pierceCount === 0`**、`maxPen <= 1.25 mm`；
+  - 独立复测 `Tests/test_pose_agnostic_limb_lifting_057.py` **`4/4 OK (5.817s, avgStepMs 1.92–3.70 ms)`**，`#065/#063/#062/#058` 联合功能全绿；
+- **Chrome WebGL2 R2 视觉矩阵复审**：
+  - 命令：`.venv/bin/python Tests/visual_regression_harness.py --out-dir /Users/kael/.gemini/antigravity/brain/402a8dcf-1022-4310-a8dc-d77008286e13/scratch/p65_visual_qa_r2 --sheets R`
+  - 结果：`console_errors = 0`, `failed_requests = 0`，全部 8 格 `maxPenetrationM = 0.0`；目视确认新图 [sheet_cloth_restraint_065.jpg](file:///Users/kael/.gemini/antigravity/brain/402a8dcf-1022-4310-a8dc-d77008286e13/scratch/p65_visual_qa_r2/sheet_cloth_restraint_065.jpg) 中 A 字裙与百褶长裙在 `170°` 横叉下整圈底边干净上掀堆褶于双大腿上方（零穿侧壁），`145°` 抬腿过头站立侧自然垂坠、抬腿侧底边向上翻掀露出整条高抬腿（零穿前壁），铅笔裙/脚踝半褪/双腕手铐硬拉停均完好。
+
+### 4. R3 方案 B 清理与分级硬拉停定稿验收（彻底消除“纸片化”与高抬腿穿腿）
+- **架构净简化**：
+  - 彻底删除 `web/live_cloth_xpbd.js` 中 513 行解析压扁变形代码（`_updateLiveExtremeSkirtClearanceBudgets` / `_applyExtremeSkirtTargetDeform` / `tensileOnly` 劈叉压扁），保持 100% 自然立体三维裙摆垂坠；
+  - `web/live_cloth_restraint.js` 升级为 **方案 B 全封闭裙装周长分级硬拉停**（严格单调：`bottom_skirt_pencil` < `bottom_skirt_a_line / dress_*` < `bottom_skirt_pleated_long` 膝/踝双段约束），并在用户手动撩裙 `max(frontLift, backLift) >= 0.45` 时自动放行腿部自由度；
+  - `web/live_gbuffer.js` 修复双腿非 IK 姿态约束求解器，改用单调二分 `_swingBilateralLegPairTowardPelvisDown`（精度 `< 0.05 mm`，彻底消除宽劈叉大腿反折上翘）。
+- **自动化验证与穿壁门禁**：
+  - `Tests/test_cloth_pose_restraint_065.py` **`5/5 OK (4.978s)`**：双角色 × 三款裙装 × 160° 劈叉 / 145° 高抬腿 **12/12 `pierceCount === 0`**、`dropRatio = 0.76–1.12`（立体不扁塌）、`a_line`/`pleated_long` 全部 `maxPen = 0.00 mm`；常规站/走/转/坐及 `#057` 65° 抬膝 / 45° 侧抬全部 **`clampedCount === 0`**；`hem_lift = 0.85` 自动放行高踢腿 `>= 105°`；
+  - 独立 `#063` **`5/5 OK (1.625s)`**，`#062` `5/5`、`#058` `11/11`、`#060` `5/5`、`#041` `7/7` 全绿。
+- **Chrome WebGL2 R3 视觉矩阵复审**：
+  - 命令：`.venv/bin/python Tests/visual_regression_harness.py --out-dir /Users/kael/.gemini/antigravity/brain/402a8dcf-1022-4310-a8dc-d77008286e13/scratch/p65_visual_qa_r3 --sheets R`
+  - 实测图：[sheet_cloth_restraint_065.jpg](file:///Users/kael/.gemini/antigravity/brain/402a8dcf-1022-4310-a8dc-d77008286e13/scratch/p65_visual_qa_r3/sheet_cloth_restraint_065.jpg)（`console_errors = 0`）：目视确认全部 8 格立体裙摆自然舒展、零纸片化、零穿腿穿壁（`pencil 54.6° < a_line 58.9° < pleated_long 63.9°`、`hem_lift=0.85` 释放踢腿至 `111.1°`、`knee_ankle` 与自定义双腕手铐硬拉停精准零穿模）。

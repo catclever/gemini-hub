@@ -1,7 +1,7 @@
 ---
 id: pm_board_nested_blur_and_hide_159
 title: 拆除 PM 看板双层嵌套毛玻璃并在关闭后 display:none 释放合成层
-status: in_review
+status: completed
 priority: high
 tags:
 - performance
@@ -44,3 +44,7 @@ CDP 实时 GPU 图层探测发现 `#leviosa-pm-board` 存在严重的双层嵌�
 ### 2. 交付追踪
 - 已由 `merger` 备份至 `web/panel_inject.bak.js` 并合并至 `/Users/kael/Library/Services/taichi/apps/com.google.antigravity/web/panel_inject.js`，已热重载生效。
 - 待用户验收后标记 `completed` 并视需要同步 Git 仓库。
+
+### 3. 最终交付与推送记录
+- **用户验收**：已确认通过。
+- **Git 同步与推送**：已将 `web/panel_inject.js` 同步至 `/Users/kael/Projects/antigravity-leviosa`，随 `#160`、`#161` 一并提交 `339025c` 并推送至 `origin/main`（`48206d5..339025c`）。

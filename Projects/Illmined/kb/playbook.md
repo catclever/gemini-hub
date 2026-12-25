@@ -1,7 +1,8 @@
 ---
 title: Illmined 运维与实验执行手册 (Playbook)
-description: Illmined 项目 uv 环境管理、离线聚类校准、四条稀疏推理支线运行、评测基准与 Git 同步标准操作手册。
-date: '2026-11-11'
+description: Illmined 项目 uv 环境管理、离线聚类校准、稀疏推理支线、双虚室（kv_sparsity + streaming_expert）测试与评测基准及
+  Git 同步标准操作手册。
+date: '2026-12-25'
 ---
 
 ## 1. 环境与依赖管理
@@ -29,7 +30,7 @@ date: '2026-11-11'
   uv run python clustered_moe/neuron_clustering.py
   ```
 
-## 3. 四条稀疏推理路线验证命令
+## 3. 稀疏推理、自投机与双虚室核心命令
 
 - **2D 分块动态绝对稀疏（含融合 Metal Bitonic-Sort 内核）**：
   ```bash
@@ -46,6 +47,41 @@ date: '2026-11-11'
 - **MacMoE 粗粒度聚类专家路由基准**：
   ```bash
   uv run python clustered_moe/moe_inference.py
+  ```
+- **记忆空间动态虚室 (`kv_sparsity/` — 零量化免训练动态 KV Cache 稀疏驱逐)**：
+  ```bash
+  # CPU 核心单测（沙盒内可跑，含 RoPE 解耦、PyramidKV、SafeRotatingKVCache）
+  .venv/bin/python -m unittest discover -s tests -p "test_kv_sparsity_core.py" -v
+
+  # Apple Silicon Metal 集成测试（校验真实 UMA Active Memory 回落）
+  HF_HUB_OFFLINE=1 .venv/bin/python -m unittest discover -s tests -p "test_kv_sparsity_mlx.py" -v
+
+  # 长上下文评测（支持 --suite {niah,multiturn,abba,all} 与 --enable-pld）
+  HF_HUB_OFFLINE=1 .venv/bin/python -m kv_sparsity.eval_long_context \
+    --model Qwen/Qwen3-8B --suite multiturn --turns 20 --multiturn-budget 2048
+  HF_HUB_OFFLINE=1 .venv/bin/python -m kv_sparsity.eval_long_context \
+    --model Qwen/Qwen3-8B --suite abba --lengths 8192,16384,32768 --keep-ratios 0.20 --trials 2 --enable-pld
+  HF_HUB_OFFLINE=1 .venv/bin/python -m kv_sparsity.eval_long_context \
+    --model Qwen/Qwen3-8B --suite niah --fast --lengths 8192 --keep-ratios 0.20
+  ```
+- **权重空间动态虚室 (`streaming_expert/` — 64 对齐 4-bit 共激活分片 + 流式满血读题 + 双虚室联动)**：
+  ```bash
+  # CPU 核心单测（沙盒内可跑，含 64 对齐共激活聚类、alpha_l、base_prior、F_NOCACHE os.pread）
+  .venv/bin/python -m unittest discover -s tests -p "test_streaming_expert_core.py" -v
+
+  # 离线导出 64 通道共激活 4-bit 微专家分片库（含 32 样本 ChatML 通用先验）
+  HF_HUB_OFFLINE=1 .venv/bin/python -m streaming_expert.exporter \
+    --model Qwen/Qwen3-8B --output streaming_expert/outputs/stores/qwen3_8b_e192_coact_q4 \
+    --expert-width 64 --protect-first 4 --protect-last 1 --calib-samples 32
+
+  # Apple Silicon Metal 集成测试
+  HF_HUB_OFFLINE=1 STREAMING_EXPERT_TEST_STORE=streaming_expert/outputs/stores/qwen3_1_7b_e96_coact_q4 \
+    .venv/bin/python -m unittest discover -s tests -p "test_streaming_expert_mlx.py" -v
+
+  # 全套 5 维 + 8K 双虚室联动评测（--suite {memory,icl,opengen,drift,dual,all}）
+  HF_HUB_OFFLINE=1 .venv/bin/python -m streaming_expert.eval_streaming \
+    --store streaming_expert/outputs/stores/qwen3_8b_e192_coact_q4 --base-model Qwen/Qwen3-8B \
+    --suite all --keep-ratios 0.55,0.45 --dual-context-len 8192 --kv-keep-ratio 0.20 --enable-pld
   ```
 
 ## 4. 评测基准套件 (Benchmarks)
