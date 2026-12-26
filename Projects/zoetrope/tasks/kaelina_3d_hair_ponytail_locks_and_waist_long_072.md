@@ -41,3 +41,18 @@ session: conversation://d2ae1ce0-8de5-42cf-8a93-5759200ab8e0
   - `.venv/bin/python -m unittest Tests/test_hybrid_2d_head_web.py Tests/test_anime_head_3d.py Tests/test_anime_head_3d_web_033.py Tests/test_kaelina_head_and_cel_parity_026.py -v` → **25/25 OK (48.495s)**。
   - Chrome 实测（`http://127.0.0.1:18090/?cb=smooth2`）：0 控制台报错、0 4xx/5xx；`及腰长发` 按钮已解锁并实时热加载，`女王高马尾`（正/背）与 `及腰长发`（背 3/4，58 FPS）长度、留白与平滑度显著提升（仅腰尾中下部仍有极轻微细波纹，远/中景自然）。
 - **交付状态**：本地工作区修改完成，未执行 `git commit/push`。
+
+## 补充修复（背面反光异常）
+- **根因**：此前 `compute_smooth_normals` 中的柱状法线混合给 Y 分量加入了过大的固定正偏置（`+0.08`），使背面法线均值被抬高到 `ny ≈ +0.63`、持续触发 `computeHairSpecularHalo` 天使光环带，并导致 `37.8%` 三角面法线与真实几何法线反向。
+- **修复**：在 `garments/assemble_kaelina_hair_3d.py` 中改为真实几何外法线 + 保折痕拉普拉斯法线平滑（仅混合 `dot > 0.25` 的邻接法线）并重建两套 GLB。
+- **复验**：
+  - 法线分布：`kaelina_waist_long_ext_3d.glb` `ny_p50=-0.015` / `dot_p50=0.961` / `frac<0=0.0718`；`kaelina_ponytail_ext_3d.glb` `ny_p50=-0.012` / `dot_p50=0.986` / `frac<0=0.0399`。
+  - Chrome 实测（`http://127.0.0.1:18090/?cb=normals3`）：`及腰长发`（`Yaw 181° / 208°`）与 `女王高马尾`（`Yaw 181°`）背面异常锯齿反光斑完全消除，高光仅柔和落于发冠，0 控制台/网络报错。
+
+## 二次根治（消除“泥浆感”——移除破坏性体素聚类降面）
+- **根因**：`cluster_decimate()` 将薄发片正反两面顶点合并到了同一体素格内，产生非流形 `174.8°` 反转三角面（`norm_ang_p90 = 174.8°`），相邻面一明一暗加边缘泛白形成“泥浆感”。
+- **修复**：`web/gltf_loader.js` 与 `web/live_gbuffer.js` 原生支持 `UNSIGNED_INT (5125)` 索引；移除 `cluster_decimate()`，直接导出 100% 原始流形 Hunyuan3D 网格（仅 2–3 轮轻度 Taubin 平滑）。
+- **复验**：
+  - `kaelina_waist_long_ext_3d.glb`（`138,294` 顶点，`uint32`）：`norm_ang_p50/p90 = [1.0°, 9.5°]`、`face_dot_p50 = 0.9998`、`frac<0 = 0.00173`。
+  - `kaelina_ponytail_ext_3d.glb`（`93,802` 顶点，`uint32`）：`norm_ang_p50/p90 = [1.9°, 14.0°]`、`face_dot_p50 = 0.9995`、`frac<0 = 0.00033`。
+  - Chrome 实测（`http://127.0.0.1:18090/?cb=manifold4`）：泥浆感完全消失、发丝柔顺飘逸、`116–120 FPS`、0 控制台/网络报错。

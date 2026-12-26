@@ -13,3 +13,4 @@
 - [WorldForge 无对抗门禁自举退化为科普问答 (#057 auto_r1)](world_forge_unconstrained_auto_prompts.md): 自动制卡不加对抗门禁时底模生成科普问句，仅学设定名词不学驳回破壁（L2 43.8% vs bare 43.8%）；须用 is_valid_adversarial_prompt 与不相交违禁词注入（#057）。
 - [BookActivator chat 模式 decode EMA 漂移引发技术题全误触 (#055)](chat_decode_ema_drift_in_book_activator.md): chat 模式下把 Assistant decode token 喂入 BookActivator d_ema 导致流形漂移与 ST0/ST1 误触 (FPR=1.0, gate=0.89)；须改为 user-span 因果均值锁存 (99.4% 短路，#055)。
 - [Slot 4 灰区半透明注意力偏置的零先验失明悬崖、半截幻觉峰与焦点/无索引泄漏 (#054)](grayzone_translucent_bias_zero_prior_cliff_and_focus_leak.md): 灰区半透明负注意力偏置（bias=-1.5）在高先验 IP 诱发 50–75% 半截幻觉峰且压不住 33–67% 同名陷阱、在零先验原创世界撞上失明悬崖（1.00->0.25–0.50）；F0/F2 焦点写入致 T2 穿帮/跑题；无索引兜底放松与 eta>0 对数长度惩罚均造成净退化（#054）。
+- [L0 书魂软前缀过载与早层稳态不衰减残差诱发排比复读墙（#059）](layer0_book_voice_overloading_and_static_early_steady_loop.md): 路线 B2 将书魂续写/潜空间目标压入 L0 软前缀触发 36 层级联复读（rep4=0.30–0.44）；早层 L6–L12 残差稳态不衰减（steady_scale=1.0）令《小王子》撞上排比复读墙（rep4=0.3535）；必须保持 L0 仅做中性去温情结构壳、早层残差改用前导窗高权重+稳态衰减（#059）。

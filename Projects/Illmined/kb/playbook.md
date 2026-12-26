@@ -1,17 +1,21 @@
 ---
 title: Illmined 运维与实验执行手册 (Playbook)
-description: Illmined 项目 uv 环境管理、离线聚类校准、稀疏推理支线、双虚室（kv_sparsity + streaming_expert）测试与评测基准及
-  Git 同步标准操作手册。
-date: '2026-12-25'
+description: 修正 Playbook 中 test_live_hf_checkpoint_smoke 的 unittest discover 调用方式（tests/
+  无 __init__.py）。
+date: '2026-12-26'
 ---
 
 ## 1. 环境与依赖管理
 
-- **硬件与系统约束**：仅支持 Apple Silicon (M1/M2/M3/M4) macOS，强依赖 `mlx` 与 `mlx-metal` 统一内存架构（UMA）。
+- **硬件与系统约束**：
+  - Apple Silicon MLX 主线：`kv_sparsity/`、`streaming_expert/` 依赖 `mlx` 与 `mlx-metal` 统一内存架构（UMA）。
+  - PyTorch + CUDA / MPS 跨平台双虚室支线：`cuda_backend/` 为纯 PyTorch + `safetensors` 实现，通过可选依赖组 `[cuda]` 安装，不污染 MLX 主环境。
 - **Python 与包管理**：Python `3.12`（由 `uv` 管理，配置见 `pyproject.toml` 与 `uv.lock`，虚拟环境位于 `.venv/`）。
 - **同步与校验环境**：
   ```bash
   uv sync
+  # 安装可选 PyTorch 依赖以运行 cuda_backend/
+  uv sync --extra cuda
   uv run --no-sync python -c "import mlx.core as mx, mlx_lm; print(mx.__version__, mx.default_device())"
   ```
 
@@ -82,6 +86,29 @@ date: '2026-12-25'
   HF_HUB_OFFLINE=1 .venv/bin/python -m streaming_expert.eval_streaming \
     --store streaming_expert/outputs/stores/qwen3_8b_e192_coact_q4 --base-model Qwen/Qwen3-8B \
     --suite all --keep-ratios 0.55,0.45 --dual-context-len 8192 --kv-keep-ratio 0.20 --enable-pld
+  ```
+- **PyTorch + CUDA / MPS 跨平台双虚室后端 (`cuda_backend/` — 面向 Colab G4 32B/72B BF16)**：
+  ```bash
+  # 沙盒 CPU 单测（合成模型 + 数学对齐 + pinned_cpu / disk_safetensors + 懒加载隔离）
+  .venv/bin/python -m unittest discover -s tests -p "test_cuda_backend.py" -v
+
+  # 真实本地 / Colab HF 权重端到端单元测试（Qwen3-1.7B；tests/ 无 __init__.py 必须用 discover）
+  HF_HUB_OFFLINE=1 ILLMINED_TORCH_SMOKE_MODEL=Qwen/Qwen3-1.7B \
+    .venv/bin/python -m unittest discover -s tests -p "test_cuda_backend.py" -k test_live_hf_checkpoint_smoke -v
+
+  # 本地 Mac MPS 全 5 套件快速冒烟（0 Colab CU）
+  HF_HUB_OFFLINE=1 .venv/bin/python -m cuda_backend.benchmark_colab \
+    --model Qwen/Qwen3-1.7B --device auto --dtype bf16 --offload-mode disk_safetensors \
+    --weight-keep 0.60 --kv-keep 0.25 --protect-first 3 --protect-last 1 \
+    --suite all --niah-length 2048 --fast --local-files-only
+
+  # Colab G4 (RTX PRO 6000 Blackwell 96 GB) 32B / 72B 启动处方
+  python -m cuda_backend.benchmark_colab \
+    --model Qwen/Qwen3-32B --device cuda --dtype bf16 --offload-mode pinned_cpu \
+    --weight-keep 0.55 --kv-keep 0.20 --protect-first 4 --protect-last 1 --suite all --niah-length 16384
+  python -m cuda_backend.benchmark_colab \
+    --model Qwen/Qwen2.5-72B-Instruct --device cuda --dtype bf16 --offload-mode disk_safetensors \
+    --weight-keep 0.55 --kv-keep 0.20 --protect-first 4 --protect-last 1 --suite all --niah-length 16384
   ```
 
 ## 4. 评测基准套件 (Benchmarks)

@@ -1,7 +1,7 @@
 ---
 id: immersive_focus_stage_and_stroke_damage_073
 title: 单屏沉浸聚焦舞台、C+A 直划战损与单件衣物微操控条（含左右单边脱袜/鞋/手套）
-status: in_review
+status: completed
 priority: high
 tags:
 - ui-overhaul

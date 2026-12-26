@@ -34,3 +34,11 @@ Relevant KB: `kb/route_a_a0_coarse_rank_and_soft_gs_probe_115.md`, `kb/phase5_v6
 - **核心改动**：`model/phase5_v6_reasoning_deltanet.py`、`training/train_phase5_v6_reasoning_cuda.py`、`tests/test_phase5_v63_a2_upgrades.py`（100% opt-in 向后兼容、`--v63_preset`、`--warm_start_v6_ckpt`、可微软 GS `alpha_max=0.58`、`a_ids_min_floor_spans=2`、`#040` 排列不变、`split_into_bilingual_micro_chunks`、margin 指针 `0.65/0.52/0.10/snap 0.55`）。
 
 - **交付流向**：已提交推送至 `origin/main` @ `53c1cc434c62526851b23ca6df2d829e36d4ba51`（working tree 干净，待 `#120` `Phase 4 v4.5` 权重毕业后立即在 Colab 启动 `Phase 5 v6.3` A2 训练）。
+
+## v4.6 左脑桥接已合并并通过本地单测（待上 Colab 跑 A2 训练）
+- 代码 commit：`aa577ae` → `origin/main`（工作区干净，`.bak.py` 已清理）。
+- 核心改动：
+  - `model/phase5_v6_reasoning_deltanet.py`：左脑解码调用点支持 `left_brain_bundle["v46_model"]`，兼容 `gen_text`/`gen_texts` 差异，默认 `--v46_zh_k128_mode exact`（`k=128` 混批中文走纯 `#098`、英文走卡带 `k_mode=1`、`k=64` 中文走 `coarse_lora`），未挂载时原样回退 `sample_simplex_best_of_k_p1`。
+  - `training/train_phase5_v6_reasoning_cuda.py`：新增 `--v46_adapters_path`、`--v46_cartridge_dir`、`--v46_zh_k128_mode {exact,coarse}`、`--v46_lora_r`、`--v46_lora_alpha`、`--v46_prior_weight` 与 `attach_v46_cartridge_if_configured`。
+  - `tests/test_phase5_v63_v46_bridge.py`：4 项端到端桥接单测。
+- 质量验证（单次合并单测）：`.venv/bin/python -m unittest tests.test_phase5_v63_v46_bridge tests.test_phase5_v63_a2_upgrades tests.test_phase5_v6_reasoning_deltanet -v` → **Ran 26, OK, 0 failures, 0 skipped, 14.678s**（`bridge 4/4` + `a2_upgrades 6/6` + `deltanet 16/16`）。
