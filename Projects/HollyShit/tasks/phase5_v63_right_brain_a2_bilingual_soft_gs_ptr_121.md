@@ -1,7 +1,7 @@
 ---
 id: phase5_v63_right_brain_a2_bilingual_soft_gs_ptr_121
 title: Phase 5 v6.3 右脑 A2 协同训练（软 GS + 双语整词分拍 + a_ids 保底 + 指针校准）
-status: active
+status: completed
 priority: medium
 tags:
 - phase5
@@ -42,3 +42,14 @@ Relevant KB: `kb/route_a_a0_coarse_rank_and_soft_gs_probe_115.md`, `kb/phase5_v6
   - `training/train_phase5_v6_reasoning_cuda.py`：新增 `--v46_adapters_path`、`--v46_cartridge_dir`、`--v46_zh_k128_mode {exact,coarse}`、`--v46_lora_r`、`--v46_lora_alpha`、`--v46_prior_weight` 与 `attach_v46_cartridge_if_configured`。
   - `tests/test_phase5_v63_v46_bridge.py`：4 项端到端桥接单测。
 - 质量验证（单次合并单测）：`.venv/bin/python -m unittest tests.test_phase5_v63_v46_bridge tests.test_phase5_v63_a2_upgrades tests.test_phase5_v6_reasoning_deltanet -v` → **Ran 26, OK, 0 failures, 0 skipped, 14.678s**（`bridge 4/4` + `a2_upgrades 6/6` + `deltanet 16/16`）。
+
+## 验证结论
+- 质量与功能验证（Colab L4 `BS=64x1`, `HEAD=9b70e96`, `10,000` 步完训，从 `step=1500` 无损续跑至 `10,000`）：
+  - **吞吐优化实证**：定位 `BS=16x4` 为 Python/CUDA 小算子派发瓶颈（GPU util `12-19%`, `8.07 s/step`），切为 **`BS=64x1`** 后提速 **`2.97x`** 至 **`2.7878 s/step`**（峰值 VRAM `12.08 / 23.0 GiB`、RAM `7.17 / 53.0 GiB`）。
+  - **Val-1000 轨迹 (`2.5k -> 10k`)**：`micro_raw 0.527->0.541`、`bo4_raw 0.594->0.617`、`micro_wht 0.343->0.361`、`macro_raw 0.630->0.643`、`ProgAUC 0.556->0.581`、`CopyPrevTrap 42.3%->39.9%`、`beat_F1 0.911->0.940`、`turn_F1 0.870->0.907`、`CL RT=0.891`、`SemR@1 66.7%->70.8%`、`EntRec=45.7%`、`NonStut=99.3%`、`UTF8=100.0%`。
+  - **诚实闭环诊断**：双语全链路稳定零崩字（EN 100% 进 16k BPE 卡带），但 `CopyPrevTrap` 滞留 `39.9%`，闭环回答仍复读上文关键词且多跳实体绑定出错；根因指向 `#129`（下一代深层结构 `z_god`）。
+- 交付与计费追踪：
+  - 代码 commits：`aa577ae`（`v4.6` 桥接）、`91b7361`（`--pca_basis_path` + BF16 守卫 + 先存后评）、`9b70e96`（读取 `lora_len_pred` 元数据）。
+  - Drive 产物：`gdrive_catclever:hollyshit/checkpoints/p5_v63_a2_v46_10k/`（`DONE`、`phase5_v6_reasoning_step_010000.safetensors` `274.8 MB`、`eval_step_002500..010000.{json,md}`、`phase5_v6_reasoning_report.{json,md}`）。
+  - 计费核验：`colab-as catclever usage` → **`Usage rate: 0.00/hr`, `Active assignments: 0`**, 余额 **`2471.77 CU`**（`#121` 全流程含 T4 烟测与两台 L4 共耗 **`~27.57 CU`**）。
+  - KB 已归档：`kb/phase5_v63_a2_v46_10k_graduation_121.md`。

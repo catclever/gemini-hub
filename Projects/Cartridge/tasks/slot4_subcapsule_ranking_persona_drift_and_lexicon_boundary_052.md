@@ -1,7 +1,7 @@
 ---
 id: slot4_subcapsule_ranking_persona_drift_and_lexicon_boundary_052
 title: Slot 4 精调：子胶囊排序漏召回（B3）、人称防滑移与日常词准入边界
-status: backlog
+status: completed
 priority: medium
 tags:
 - slot4
@@ -9,7 +9,7 @@ tags:
 - ranking
 - lexicon
 - persona
-session: null
+session: conversation://f694a6c6-8482-4bac-82c1-a172220626a4
 ---
 
 ## 背景
@@ -26,3 +26,10 @@ session: null
 ## 约束与边界
 - 严格遵守 `#047` 结案红线：维持 `hard_gate`、`strict_no_write` 与 `eta=0.0`，严禁启用灰区半透明偏置或对数长度惩罚。
 - 来源：2026-12-25 `v2.7` 真机三组对话实测复盘。
+
+## 补充实证回归样本（2026-12-27 · 来自 `#054` `G0–G5` 白盒抓包）
+- **新增无专名日常词误触发样本（`C4`）**：
+  - 原题：`最近认识一个新朋友，我爸妈第一句话就问人家年薪多少、有几套房、开什么车……你说大人们为什么总喜欢用这些数字去衡量别人？`
+  - 白盒实锤：`AutoTermIndex.lookup_query_candidates` 命中泛化日常双字词 **`['数字', '大人']`** -> 误召回 `s2_three_volcanoes` 等 7 张胶囊并拼入 L0 明文，导致回复漏出 *“他们以为，拥有三座火山，就等于拥有星星……像那个实业家”*（`leak=4`）。
+  - 回归要求：在不违反 `zero_blacklist_enforced`（`exclude_aliases==[]`）宪章前提下，收紧 `AutoTermIndex` 高频/泛化普通双字词准入（确保 `C4` 不误召回剧情胶囊、`leak=0`，且不影响 `B1/B2/B3/C3/NH_C1/NH_C2` 等真实剧情/专名召回）。
+- **已验证 `B3` 目标**：`s4_forgotten_muzzle_strap`（忘了画羊嘴套皮带）排入 Top 胶囊后，`G5` 下 `B3` 精准答出*“他忘了画羊嘴套的皮带”*且 `rep4` 从 `0.5849 + chào.` 降至 `0.1105`。

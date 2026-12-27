@@ -52,6 +52,20 @@
       "url": "http://localhost:5217/",
       "group": "preview",
       "pinned": false
+    },
+    {
+      "id": "botanist-studio",
+      "project": "psy_garden",
+      "name": "Botanist Studio V2 工作台",
+      "target": "pve",
+      "cmd": "PORT=18087 python3 tools/botanist_studio.py",
+      "cwd": "/root/Projects/psy_garden",
+      "port": 18087,
+      "url": "http://172.16.51.19:18087/",
+      "group": "preview",
+      "pinned": false,
+      "pve_service": "env-studio",
+      "no_sync": true
     }
   ],
   "configs": []
