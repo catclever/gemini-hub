@@ -13,3 +13,7 @@
 - [macOS 27 菜单栏前景应用宽度自适应与原生 « 点击联动规范](macos27_menubar_overflow_ax_sync.md): 记录通过 AX 测量前景应用菜单宽度与检测点击系统原生 « 自动消除空白隔离条的架构规范。
 - [MusicFree 红心状态同步防误匹配与切歌竞态规范](musicfree_like_status_sync_guards.md): 记录 MusicFree 红心同步的播放器作用域限定、__xiaoanUpdateSongState 切歌清状态与接口失败防假成功约束。
 - [TaiChi 本地自签代码签名与权限持久化规范](self_signed_codesign_architecture.md): 记录 TaiChi 本地自签代码签名脚本 scripts/setup_self_sign.sh、build_app.sh 证书自动探测/CI回退机制、由内向外签名顺序及 TCC/NECP 能力边界。
+
+## island
+
+- [灵动岛多应用播控会话池与收起态双图标交互规范](island_multi_app_session_architecture.md): 记录灵动岛多应用播控 MediaSession 状态池、可控能力分级、歌词/红心隔离与收起态左右图标（左键统一播停、左侧右键唤醒、右侧右键弹列表）交互规范
