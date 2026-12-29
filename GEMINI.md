@@ -37,6 +37,10 @@ To prevent context pollution and maintain architectural focus, your decision to 
 - **Centralized Project Management**: All project initialization procedures (including legacy migrations) and metadata tracking MUST be executed strictly according to the `project-manager` skill.
 - **Git State Verification**: Before executing a `git checkout` to switch branches or restore files, you MUST always verify the working tree status (e.g., via `git status`) to ensure there are no uncommitted changes.
 - **Strict Virtual Environments**: All projects must run within a virtual environment (Python: `uv`, Ruby: `bundle`, Go/Julia: project-specific).
+- **PVE SSH Target Routing (`ssh pve` vs `ssh Antigravity`)**:
+  - **`ssh Antigravity` (`172.16.51.19`, CT 109 unprivileged LXC)**: 仅用于开发任务、项目代码同步与 Agent 远程算力调度（`/root/Projects/<project>`、Mutagen、`agy`、`colab-as` 等）。该容器为非特权 LXC，无宿主机数据盘 bind mount。
+  - **`ssh pve` (`172.16.51.100`, PVE 宿主机)**: 用于 `rclone` 等网络挂载及宿主级基础设施操作（如 `rclone-tianyi.service`、`/mnt/pve/hdd-storage` 存储与备份、LXC 容器管理与 bind mount 透传、宿主机服务等）。
+  - 若任务未指明目标机器且涉及 `rclone` 等网络挂载或宿主级操作，**默认直接走 `ssh pve`**；不确定拓扑时先查阅 `~/.gemini/Projects/PVE/kb/pve_topology.md` 与 `pve_deep_config.md`。
 
 ### III. Task Scheduling & Progress Tracking
 

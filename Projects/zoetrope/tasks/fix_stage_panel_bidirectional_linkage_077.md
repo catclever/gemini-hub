@@ -1,7 +1,7 @@
 ---
 id: fix_stage_panel_bidirectional_linkage_077
 title: 修复右侧 4 主 Tab 与左侧舞台交互的 11 项双向联动断层
-status: in_review
+status: completed
 priority: high
 tags:
 - bugfix

@@ -1,7 +1,7 @@
 ---
 id: lightweight_split_panel_and_remove_dock_076
 title: 终极轻量化二分屏：撤除舞台下方 Dock，右侧 380px 扁平单件聚焦大减肥
-status: in_review
+status: completed
 priority: high
 tags:
 - ui-overhaul

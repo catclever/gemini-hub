@@ -1,7 +1,8 @@
 ---
 id: ik_clavicle_twist_retarget_and_grounding_046
 title: 动作骨架重构 Phase 2：肩肱锁骨联动、肘铰链扭转分摊、跨体型重定向与双接地锁脚
-status: in_review
+status: completed
+completed_at: 2026-12-29T03:17:35.423Z
 priority: high
 tags:
 - animation

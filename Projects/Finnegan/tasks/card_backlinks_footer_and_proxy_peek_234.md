@@ -1,14 +1,14 @@
 ---
 id: card_backlinks_footer_and_proxy_peek_234
 title: 聚焦卡片反向提及注脚（Backlinks）与右上角附属卡溯源
-status: backlog
+status: completed
 priority: low
 tags:
 - diary
 - mention
 - backlinks
 - frontend
-session: null
+session: conversation://b5d475e3-3884-4f4f-b140-5476a50a4c25
 ---
 
 # 聚焦卡片反向提及注脚（Backlinks）与右上角附属卡溯源
@@ -31,3 +31,11 @@ session: null
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论
+
+- **质量与功能验证（PVE 远端实测）**：
+  - `cd /root/Projects/Finnegan/frontend && npm test`：**410 / 410 passed, 0 failed**（112 suites，含新增 `cardBacklinks.test.ts`）。
+  - `cd /root/Projects/Finnegan/frontend && npm run build`（`vite build`）：构建成功（144 modules transformed，`dist/assets/index.490c09d5.js` / `dist/assets/index.6520a7d3.css`，耗时 2.03s，本次新增及修改组件 0 warnings / 0 errors）。
+- **macOS 本地打包与安装**：
+  - 执行 `./scripts/build_finnegan.sh --all --install`（耗时 18s，退出码 0）：主程序 `Finnegan.app`（20M）与 `curio.plugin` / `agora.plugin` 已通过 `"Finnegan Self-Signed"` 签名校验并安装至 `/Applications/Finnegan.app`。

@@ -16,3 +16,8 @@
 - **Source Mapping**: The MusicFree plugin source identifiers (e.g. `qq`, `qq音乐`, `netease`, `网易云`) must be explicitly mapped to the respective `API_CONFIG` objects to ensure custom panels can correctly match the current song's origin.
 - [QQ 音乐本地 9503 代理与播放上报架构规范](qq_9503.md): QQ 音乐本地 9503 代理常驻守护与播放上报 (Scrobble) 拦截规范
 - [QQ 音乐 9503 代理 AG-1 歌单写操作与 Cookie 鉴权机制](qq_playlist_ag1_write.md): QQ 音乐 9503 代理通过 u6.y.qq.com/cgi-bin/musics.fcg (zzc + AG-1) 实现 /songlist/add 与 /songlist/remove 歌单写操作，并说明 PVE 9502 透传 Cookie 限制。
+
+## scrobble
+
+- [网易云 clientlog eapi 听歌上报与前端采集规范](netease_clientlog_eapi_scrobble.md): 网易云 clientlog.music.163.com eapi (os=osx) 双阶段真实听歌上报协议与前端采集重构规范
+- [QQ 音乐自动续期与真实听歌上报规范](qq_scrobble_and_autorefresh.md): QQ 音乐 qqmusic_key 自动续期缓存、PlayRecentlyWrite 真实上报与双平台 90s 统一触发规范

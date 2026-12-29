@@ -1,1 +1,6 @@
 - [QQ Music Custom Panel Red Heart Status Loss](qq_music_heart_status_bug.md): Never use `innerText` on hidden elements to track state, defensively initialize missing caches in event handlers, and use `dissid` as the primary identifier for QQ Music playlists instead of legacy `tid`.
+- **[Pitfall]** 旧版 NeteaseCloudMusicApi v4.27.0 /scrobble 返回 200 success 但被网易云静默丢弃，必须走 clientlog.music.163.com/eapi/feedback/weblog + os=osx + startplay/playend 双阶段。 *(来源: [网易云 clientlog eapi 听歌上报与前端采集规范](../netease_clientlog_eapi_scrobble.md))*
+- **[Pitfall]** 严禁在播放进度采集中使用 .innerText 或 [class*="time"] 泛选择器，也禁止在未校验 data.code === 200 前锁冷却或弹成功 Toast。 *(来源: [网易云 clientlog eapi 听歌上报与前端采集规范](../netease_clientlog_eapi_scrobble.md))*
+- **[Pitfall]** QQ SoundPowerSvr.QueryLevelDetailPage 仅凭 uin 就能返回 nick/level，不能作为登录态有效性的依据；应以 PlayRecentlyRead 或 PVE /user/detail 为准。 *(来源: [QQ 音乐自动续期与真实听歌上报规范](../qq_scrobble_and_autorefresh.md))*
+- **[Pitfall]** QQ qqmusic_key 仅 72h 有效，即使 psrf_access_token_expiresAt 未到期也会报 code:1000/301，需经 QQConnectLogin.LoginServer.QQLogin 自动续期。 *(来源: [QQ 音乐自动续期与真实听歌上报规范](../qq_scrobble_and_autorefresh.md))*
+- **[Pitfall]** stat6.y.qq.com/sdk/fcgi-bin/sdk.fcg 当前缺少 _key 字段会返回 -1005，切勿仅靠它判定上报成功。 *(来源: [QQ 音乐自动续期与真实听歌上报规范](../qq_scrobble_and_autorefresh.md))*

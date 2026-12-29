@@ -1,7 +1,7 @@
 ---
 id: card_mention_event_recall_and_proxy_preview_233
 title: 全卡片事件内容 @ 引用增强与聚焦态右上角附属卡展示
-status: in_review
+status: completed
 priority: medium
 tags:
 - diary

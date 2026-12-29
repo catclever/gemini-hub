@@ -1,7 +1,7 @@
 ---
 id: fix_bugu_search_repulsion_and_keyword_sync_237
 title: 修复触发 bugu 时搜索排斥挤走新卡及关键词同步断链导致候选列表不可见
-status: in_review
+status: completed
 priority: high
 tags:
 - bugfix
@@ -44,3 +44,8 @@ session: conversation://236a5cd6-53dc-4ca7-922f-db50aa9ca654
 ### 2. 交付轨迹
 - 已完成 16 份文件合入（15 份原始文件已备份至 `/tmp/finnegan_task_237_bak/`，新增 `frontend/src/lib/cardCapture.test.ts`），草稿已清零，Mutagen 已 flush 同步至 PVE `/root/Projects/Finnegan`。
 - 待用户实测验收后执行 macOS 打包安装及 PVE Git Commit。
+
+### 3. 验收与安装交付
+- **macOS 打包签名与安装**：已在 Mac 执行 `./scripts/build_finnegan.sh --all --install` 成功构建 `Finnegan.app`（`darwin/arm64` production，20M）及 `curio.plugin` / `agora.plugin`，使用 `Finnegan Self-Signed` 完成签名并通过 `codesign` 校验，已安装至 `/Applications/Finnegan.app`。
+- **用户验收**：已确认通过并结项（`2026-12-29`）。
+- **Git 说明**：PVE `/root/Projects/Finnegan` 工作区当前包含多个其他任务的未提交改动，为避免混入无关修改，本次未执行批量 `git commit`。

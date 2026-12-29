@@ -1,7 +1,7 @@
 ---
 id: in_stage_image_to_garment_studio_051
 title: 舞台内 AI 看图生衣工坊（参考图解析 × UV 正背画纸生成 × 草稿试穿入库）
-status: in_review
+status: completed
 priority: high
 tags:
 - image-to-garment
@@ -101,3 +101,19 @@ session: conversation://8a6ac7ad-5f71-4034-be92-f200ea10fe79
   1. `pipeline/garment_gen.py`：`build_part_uv_template` 的 `_UV_TEMPLATE_CACHE` 键纳入 `glb_mtime_ns`，后续重导 GLB 无需重启 `server.py` 即可自动刷新 UV 掩码；
   2. `web/index.html`：修正 `#garment-gen-exotic-details` 标题错字（`重烘培` → `重烘焙`）；
   3. 验证：`.venv/bin/python -m unittest Tests.test_garment_gen_backend_051.TestGarmentGenBackend051.test_01_uv_template_rasterizer_real_glbs_and_fallback Tests/test_garment_gen_web_051.py -v` -> **Ran 5 tests in 0.772s — OK**；已通过 `env-manager` 重启 `stage` 服务。
+
+- **安全补充（2026-12-29）**：`.gitignore` 新增 `.env`、`.env.local`、`.env.*.local`，防止服务端 `GEMINI_API_KEY` 误提交；完成 `alist:/115/Drawer/dresses/` 样图拉取及 `local_preview` 双草稿（`custom_underwear_top_b1bcc427` / `custom_inner_top_d3d80ec6`）链路实测。
+
+- **配置入口补充（2026-12-29）**：创建服务端密钥模板 `/Users/kael/Projects/zoetrope/.env.local`（空 `GEMINI_API_KEY=`，已在 `.gitignore` 忽略），并通过 `env-manager` MCP 注册置顶配置项 `zoetrope/env-local`。
+
+### 真实 Gemini API 端到端 4 连测与 Live 2.0 实机试穿验收（2026-12-29）
+- **配置确认**：`GET /api/garment-gen/status` → `200`（`api_key_configured: True`, `vlm: gemini-helium`, `img: gemini-nano-banana-3`, `default_provider: gemini`）；
+- **4 张真实参考图（来自 `alist:/115/Drawer/dresses/`）全自动 `auto_detect=True` 4/4 成功**：
+  1. `01` `custom_underwear_top_7d711193` **紫蕾丝黄边挂脖文胸**（`underwear_top` / `underwear_bralette` / `knit_sheer` / `cutout_alpha=True`）— **42.1s**；
+  2. `02` `custom_inner_top_902003fc` **天蓝色扭结抹胸上衣**（`inner_top` / `inner_top_tube_top` / `woven_fabric`）— **56.2s**；
+  3. `03` `custom_legwear_1a8859cb` **烟墨晕染网纱小腿袜**（`legwear` / `legwear_overknee_socks` / `knit_sheer`）— **52.2s**；
+  4. `04` `custom_top_e8763d10` **浅粉交叉挂脖一字肩短衣**（`top` / `top_fitted` / `woven_fabric`）— **72.2s**。
+- **Chrome WebGL2 真实 UI 试穿验证**：复用 `Tests/visual_regression_harness.py:SimpleCDPClient` 通过资产库真实「一键穿戴」按钮全部上身成功（Front `0°` / 3/4 `38°` / Back `180°` 拼图已目视审查）；4 件均暂保留 `is_draft: true` 待用户决定转正或丢弃。
+- **目视发现的可选微调点**：(1) `01`/`02` 背面 `x=0` 中缝因生图边缘描边留有极细暗线，后续可在生图 prompt 中明确 `no dark outline along side/center seam borders`；(2) 交叉挂脖 / 一字肩落袖受限于复用直肩带/吊带模板网格（符合 `#051` 轨 1 预期，夸张新廓形走 `#052` Colab 3D 轨）。
+
+- **提示词防背面中缝细线优化（2026-12-29）**：更新 `pipeline/garment_gen.py:_build_sheet_prompt`，显式禁止在 UV 外轮廓与侧/中包裹接缝处绘制深色描边线（`NO dark outline or border stroke along the outer UV island silhouette edges or side/center wrap seams`），单测 `test_03_gemini_provider_interactions_payload_and_zero_key_leak` 通过（`1/1 OK`）。

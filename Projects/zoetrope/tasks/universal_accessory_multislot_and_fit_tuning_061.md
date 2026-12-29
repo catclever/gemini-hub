@@ -1,7 +1,7 @@
 ---
 id: universal_accessory_multislot_and_fit_tuning_061
 title: 通用饰品体系 Phase 2：同域多饰品叠戴、选挂点导入与舞台微调器
-status: in_review
+status: completed
 priority: medium
 tags:
 - accessories

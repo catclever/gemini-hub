@@ -68,5 +68,24 @@
       "pinned": false
     }
   ],
-  "configs": []
+  "configs": [
+    {
+      "id": "config-yml",
+      "project": "Finnegan",
+      "name": "config.yml",
+      "target": "local",
+      "path": "~/Documents/Finnegan/.finnegan/config.yml",
+      "group": "default",
+      "pinned": false
+    },
+    {
+      "id": "env-local",
+      "project": "zoetrope",
+      "name": ".env.local",
+      "target": "local",
+      "path": "/Users/kael/Projects/zoetrope/.env.local",
+      "group": "env",
+      "pinned": false
+    }
+  ]
 }

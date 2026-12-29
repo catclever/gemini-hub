@@ -1,10 +1,10 @@
 ---
 id: universal_grammar_true_zgod_research_129
 title: '[前瞻研究] 迈向真正的 z_god：乔姆斯基式普遍语法 / 跨语言深层结构发生器架构探索'
-status: backlog
+status: active
 priority: medium
 tags: []
-session: null
+session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
 ---
 
 # [前瞻研究] 迈向真正的 z_god：乔姆斯基式普遍语法 / 跨语言深层结构发生器架构探索

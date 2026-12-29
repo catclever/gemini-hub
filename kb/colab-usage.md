@@ -1,17 +1,17 @@
 ---
 name: colab-usage
-description: "全局知识：Google Colab CLI (PVE 宿主机) 远程调度、防 100 秒回收保活架构、Headless rclone 同步、多账号隔离、冷启动温重试与网络/算力故障排查 SOP。"
+description: "全局知识：Google Colab CLI (CT 109 Antigravity 开发节点) 远程调度、防 100 秒回收保活架构、Headless rclone 同步、多账号隔离、冷启动温重试与网络/算力故障排查 SOP。"
 ---
 
 # Google Colab 全局使用与避坑指南 (PVE-Resident Playbook)
 
-本知识库适用于**所有**需要通过 PVE (`Antigravity`) 调度 Google Colab Pro+ GPU/TPU 进行长时训练或实验的任务，独立于具体项目。
+本知识库适用于**所有**需要通过 PVE CT 109 (`Antigravity` 开发节点) 调度 Google Colab Pro+ GPU/TPU 进行长时训练或实验的任务，独立于具体项目。*(注意：网络挂载如 `rclone-tianyi.service` 与宿主机存储请直连 `ssh pve` `172.16.51.100`，不要走 CT 109 `ssh Antigravity`。)*
 
 ---
 
 ## 一、 架构定位、默认 PVE 路由与账号隔离
 
-1. **默认全程经由 PVE (`Antigravity`) 运行（免疫 Mac 休眠）**：
+1. **默认全程经由 CT 109 (`Antigravity`, `ssh Antigravity`) 运行（免疫 Mac 休眠）**：
    - `colab` 子代理默认就是通过 PVE 运行的双轨架构：
      - **Track 1（单步工具透传）**：所有 `colab_*` MCP 工具由 Mac 经 SSH 路由至 PVE 上的 `/usr/local/bin/colab-as` 执行（会话与 OAuth 凭证均以 PVE 为唯一真相源）。
      - **Track 2（PVE 常驻自治 Worker，`colab_pve_dispatch`）**：长时实验与训练的默认模式，直接在 PVE 的 Zellij 会话中拉起独立 `agy` Worker，Mac 休眠/合盖完全不影响执行。
@@ -42,7 +42,7 @@ description: "全局知识：Google Colab CLI (PVE 宿主机) 远程调度、防
 > 2. **第二层 · `google-colab-cli 0.8.0` 假断连（已修）**：`probe_l4_pull`（`ase1b1`）在用户脚本未执行前即于 `os.chdir('/content')` 报 `Connection was lost.` 并挂起 `4m11s`，但 `stop` 仍返回 `Session terminated.`（`0.13 CU`）；通过 `REQUEST_TIMEOUT=60` + 断连后仅杀本地客户端转 Drive 被动盯盘 / 同机重连解决。
 > 3. **第三层 · Colab GPU 禁止 `rclone` 二进制大流量拉取（2026-12-17 实锤根治！）**：
 >    - 即使已用自建 `client_id`、且完全对齐 `#098`（零 `pip`、仅拉 5 文件 P1、`64M` chunk、`sleep(2)` 间隔），**`5/5`** 在 L4 上跑 `rclone copy/copyto` 拉百 MB~GB 级数据的任务均在 **`74–110s` 被服务端真销毁**（`ut-ass1a0`×2、`ase1b0`、`ass1a1`、`asso1c0`，`0.00 CU`）；
->    - **终极解法（`probe_l4_pydrive` 实测 `PASS`）**：**Colab GPU VM 内彻底不安装、不运行 `rclone` 二进制**，直接用纯 Python `requests` 复用用户自建 GCP OAuth 凭证调用官方 **Google Drive REST API v3**（`oauth2.googleapis.com/token` + `drive/v3/files/{id}?alt=media` + 32 MiB Resumable Upload，45 分钟主动刷新 `access_token`）。实测在 `gpu-l4-s-ase1b0` 上拉齐全部 **`1,534.4 MB`（最高 `60.9 MB/s`）后稳扛 `180s` 心跳（总计 `247.9s` / `EXEC_WALL_S=250`, `12/12`, `EXEC_RC=0`）**！`rclone` 仅保留在 **PVE 宿主机与 Mac** 侧做被动监控和日常同步。
+>    - **终极解法（`probe_l4_pydrive` 实测 `PASS`）**：**Colab GPU VM 内彻底不安装、不运行 `rclone` 二进制**，直接用纯 Python `requests` 复用用户自建 GCP OAuth 凭证调用官方 **Google Drive REST API v3**（`oauth2.googleapis.com/token` + `drive/v3/files/{id}?alt=media` + 32 MiB Resumable Upload，45 分钟主动刷新 `access_token`）。实测在 `gpu-l4-s-ase1b0` 上拉齐全部 **`1,534.4 MB`（最高 `60.9 MB/s`）后稳扛 `180s` 心跳（总计 `247.9s` / `EXEC_WALL_S=250`, `12/12`, `EXEC_RC=0`）**！`rclone` 仅保留在 **CT 109 (`Antigravity`) 与 Mac** 侧做被动监控和日常同步（宿主机级 `rclone` 挂载如 `rclone-tianyi.service` 则位于 `ssh pve`）。
 
 ### 通用执行规范（仍建议遵守）
 
@@ -76,7 +76,7 @@ description: "全局知识：Google Colab CLI (PVE 宿主机) 远程调度、防
        - 下行：`GET /drive/v3/files/{id}?alt=media` 流式拉取到 `/content/...`（实测达 `60–94 MB/s`，拉 `1.53 GB` 零回收）；
        - 上行：`POST/PATCH /upload/drive/v3/files?uploadType=resumable`（`32 MiB` 分片原地更新 `resume_*.pt` / `.safetensors` / `run.log`，不产生重复文件）；
        - 长训保活：**每 45 分钟主动用 `refresh_token` 换新 `access_token`**（并遇 `401` 自动重刷一次）。
-     - **PVE 宿主机 / Mac / 纯 CPU 轻量任务**：可继续使用自建 `client_id` 的 `rclone` 做被动监控（`rclone ls`、`rclone cat`）与日常同步。
+     - **CT 109 (`Antigravity`) / Mac / 纯 CPU 轻量任务**：可继续使用自建 `client_id` 的 `rclone` 做被动监控（`rclone ls`、`rclone cat`）与日常同步。
 3. **最小权限凭据切片 + 正确上传落点（严禁密钥进 `exec` 历史）**：
    - 在 PVE 上从 `/root/.config/rclone/rclone.conf` **仅切片目标账号的 `[gdrive_<account>]` 段**（`0600` 临时文件），经 `colab-as <account> upload -s <session> <slice_file> tmp/.drive_stage.conf`（兼容 `tmp/.rclone_stage.conf`）上传，上传后立刻删除 PVE 临时切片；
    - **关键路径事实**：Jupyter Contents API 的根目录为 `/`，因此上传到 `tmp/.drive_stage.conf` 在 VM 内实际落点为 **`/tmp/.drive_stage.conf`**（兼容检索 `/tmp/.drive_stage*`、`/content/tmp/.drive_stage*`、`/tmp/.rclone_stage*`），VM 内读入内存后**立即 `os.remove()` 删除暂存文件**；

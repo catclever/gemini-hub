@@ -1,7 +1,7 @@
 ---
 id: diary_intra_card_time_segments_227
 title: 支持单篇日记卡内多时段记录与时空检索联动
-status: in_review
+status: completed
 priority: medium
 tags:
 - diary
