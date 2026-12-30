@@ -1,7 +1,8 @@
 ---
 id: smart_routing_zen_pinned_and_mode_b_017
 title: 智能分流：Zen Pinned/Essentials 直达 Zen 与 Mode B 服务默认在 Mode B 打开
-status: in_review
+status: completed
+completed_at: 2026-12-30T07:58:27.666Z
 priority: medium
 tags:
 - routing

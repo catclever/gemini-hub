@@ -1,7 +1,7 @@
 ---
 id: stacking_morph_instance_decouple_and_depth_fix_086
 title: Phase 6：叠穿 × 撩起/褪下全链路解耦、形变感知深度修复与物理联动（策略 A）
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe

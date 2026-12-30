@@ -1,7 +1,8 @@
 ---
 id: mode_a_velja_browser_picker_button_016
 title: Mode A 顶栏新增 Velja 浏览器选择按钮与即选即毁闭环
-status: in_review
+status: completed
+completed_at: 2026-12-30T07:58:23.891Z
 priority: medium
 tags:
 - mode-a

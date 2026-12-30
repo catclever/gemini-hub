@@ -1,7 +1,7 @@
 ---
 id: glb_geometric_cavity_and_tightness_physics_083
 title: Phase 3：基于 .glb 几何特征的内容空间、四级紧绷物理与智能归位引擎
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe

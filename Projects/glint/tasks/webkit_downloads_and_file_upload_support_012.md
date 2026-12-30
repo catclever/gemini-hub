@@ -1,7 +1,7 @@
 ---
 id: webkit_downloads_and_file_upload_support_012
 title: WebKit 原生附件下载（WKDownload）与文件上传选择器支持
-status: in_review
+status: completed
 priority: high
 tags:
 - webkit

@@ -1,14 +1,14 @@
 ---
 id: material_aware_layered_scratch_matrix_025
 title: Stage 4A：分材质层级划痕路由矩阵（布料撕裂 / 丝袜抽丝 / 皮革刮花 / 皮肤伤痕）
-status: backlog
+status: completed
 priority: medium
 tags:
 - battle-damage
 - stamps
 - shaders
 - material-routing
-session: null
+session: conversation://e51e510c-0206-40cc-8a02-f7012c4435ac
 ---
 
 # Stage 4A：分材质层级划痕路由矩阵（布料撕裂 / 丝袜抽丝 / 皮革刮花 / 皮肤伤痕 · Live 2.0 对齐版）
@@ -58,3 +58,20 @@ session: null
 - [ ] 在 `parts/part_spec.py` 与 `web/wardrobe_state.js` 建立免重烘 `damage_material_class` 映射（支持款式级 `variants[]` 覆写）
 - [ ] 在 `web/damage_stamps.js` / `web/damage_controller.js` / `web/shaders.js` / `web/live_stage_controller.js`（及 `reel_engine.js`）实现分材质破坏着色与 `leather_rigid` 二次穿透拦截（严守 Pass 1 `<= 8` samplers 与 `mipmap: false`）
 - [ ] 补齐专项单测并在 Live 2.0 主舞台实机验收：上衣撕裂毛边、过膝袜竖向抽丝、鞋面刮花不穿洞、破口二次点击穿透皮肤红痕四类表现互不串层
+
+## 架构边界与未来下游玩法地基预留（2026-12-30 确认）
+> Zoetrope 保持「角色身体与材质的物理反应 + 视觉表现引擎」定位，工具/手法识别/痛感数值/反应编排留给下游玩法层；本任务在零玩法污染前提下顺手预留以下 3 项低成本接口地基：
+1. **命中结果结构化**：Live 与 Reel 拾取返回的 hit 补齐 `materialClass`（解析后的 `damage_material_class`）与 `piercedFrom`（穿透链路数组/元信息，记录经由哪些破损层穿透命中当前层），便于未来直接暴露 `window.ZoetropeDamage.pickSurfaceAt()`。
+2. **痕迹/破损数据结构向前兼容**：`damage_stamps.js` 的 tear / mark schema 向前兼容可选 `aspect_ratio`（支持拉伸长条划痕/未来鞭痕）、`severity`、`intensity` 与透明叠加自然加深（`layer0_marks` 多次同位叠加自然变深而非死盖），以及透传可选 `source_tool` 元数据（引擎不解析语义）。
+3. **严格逻辑隔离**：禁止在 `damage_controller.js` 中硬编码任何工具规则、手法速度公式或「受击自动切表情」业务逻辑；保持 `web/player.js` 46 个 named exports 与 `window.ZoetropeStage` 34 个冻结方法不变。
+
+## 验证结论
+1. **自动化单测（沙盒全量回归 + 实机修 bug 复验）**：
+   - 合并前全量回归（`test_material_scratch_matrix_025` + `test_three_layer_damage` + `test_stage_consolidation` + `test_parts_library` + `test_stacking_morph_decouple_and_depth_086` + `test_unified_stage_and_stamps` + `test_focus_stage_and_stroke_073`）：**46/46 PASS（5.736s，0 回归）**；验证 Pass 1 严格 `<= 8` 采样器、`mipmap: false`、`web/player.js` 46 exports / `window.ZoetropeStage` 34 冻结方法零破坏。
+   - 实机视觉验收期间发现并修复 `stocking_run` 竖向 PNG 在竖划 `angle_rad = π/2` 时被误旋为横向的问题（改为沿针织竖向纹理 wale 微倾 `±10°` 贴合 + 竖向 `aspect_ratio` 拉伸），补齐单测断言后 `.venv/bin/python -m unittest -v Tests/test_material_scratch_matrix_025.py` **6/6 PASS（0.922s）**。
+2. **Live 2.0 Chrome WebGL2 实机视觉验收（`http://127.0.0.1:18090/?qa=25v2`，118 FPS，0 console errors）**：
+   - `woven_fabric`（`top_puff_sleeve` / `bottom_skirt_a_line`）：斜划破口带毛边，破口中心二次点击穿透至 `inner_top_camisole`；
+   - `knit_sheer`（`legwear_overknee_socks`）：双腿竖划/斜划均路由至 `stocking_run`，竖向抽丝梯纹与横向断丝清晰贴腿；
+   - `leather_rigid`（`footwear_mary_janes`）：同点二次点击均路由 `leather_scuff`（`non_piercing: true`），鞋面哑光刮花无穿洞且拦截穿透；
+   - `skin`（`body_base` 裸露前臂）：同点连击自然透明叠深写入 `layer0_marks`，且全程保持 `表情: 平静`（严格零玩法/表情硬编码污染）。
+3. **产物路径**：14 份源码已由 `merger` 备份（`*.bak.*`）合并至主工作区；新增 3 张 512×512 Straight-Alpha 通道印章（`assets/stamps/tears/{stocking_run,lace_tear,leather_scuff}.png`）与 `Tests/test_material_scratch_matrix_025.py`。

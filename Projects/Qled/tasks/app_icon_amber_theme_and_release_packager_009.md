@@ -1,7 +1,7 @@
 ---
 id: app_icon_amber_theme_and_release_packager_009
 title: 琥珀金主题 AppIcon 视觉统一与 Release 打包脚本（DMG/ZIP）
-status: in_review
+status: completed
 priority: medium
 tags:
 - visual

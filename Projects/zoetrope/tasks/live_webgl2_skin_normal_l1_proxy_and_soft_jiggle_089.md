@@ -1,7 +1,7 @@
 ---
 id: live_webgl2_skin_normal_l1_proxy_and_soft_jiggle_089
 title: WebGL2 Pass 0 皮肤法线、L1 代理降采样与胸臀克制柔体动态
-status: active
+status: completed
 priority: high
 tags:
 - webgl2
@@ -35,3 +35,7 @@ session: conversation://1f0d46e6-cdab-48a1-b28f-78a09b3b87b8
    - Chrome WebGL2 实机验收（`http://127.0.0.1:18090/`）：0 console error、0 WebGL shader 报错、0 HTTP 404，双角色（`xiaoan` / `kaelina`）纯素体正/40°侧/背 180° 及贴身内衣（`Cream Bralette` + `Cream Brief`）与走路动画均稳跑 `104–120 FPS`；同步修复了既有 `#086` `u_lowerAnchorActive` 未声明报错与 `web/shaders.js` `isEyeSocketUv` 背部脊柱 UV 重叠误裁洞。
 2. **交付轨迹**：
    - 已合并 `web/live_gbuffer.js`、`web/live_stage_controller.js`、修复 `web/shaders.js` 与 `Tests/test_volumetric_skin_compression_067.py`（Pass 0 采样器计数 `<= 2`）；保留 `window.ZoetropeBodyDetail` 与 `window.ZoetropeSoftTissueJiggle` 调试接口。
+
+### 第二轮（BJD 全身精雕与雕塑光影升级）验证补充
+- 单测：`node --check`（`live_gbuffer.js`, `live_stage_controller.js`, `shaders.js`）+ `Tests/test_live_body_refinement_and_jiggle_089.py` → **7/7 PASSED**（默认 `bodyNormalStrength = 1.28`，锁骨与四肢 `partId==4/5` 100% 满幅法线，Pass 1 斜上方雕塑主光 ~3× 法线斜率灵敏度 + 柔和侧逆丝缎轮廓光，Pass 1 采样器仍 `<= 8`、脸颈洁净零变动）。
+- Chrome WebGL2 实机 5 视角验收（`http://127.0.0.1:18090/?nocache=4`）：0 console error、0 HTTP 404、`110–120 FPS` 满帧运行，双角色全身/20°胸腹骨盆特写/180°背臀膝踝均精致自然、0 颈缝、0 破洞。

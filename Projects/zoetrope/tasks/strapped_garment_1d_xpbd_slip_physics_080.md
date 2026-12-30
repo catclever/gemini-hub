@@ -1,7 +1,7 @@
 ---
 id: strapped_garment_1d_xpbd_slip_physics_080
 title: 细肩带实时 1D XPBD 绕肩滑落与挂臂悬垂物理（全肩带装统一纳管）
-status: backlog
+status: in_review
 priority: high
 tags:
 - cloth-physics
@@ -9,7 +9,7 @@ tags:
 - straps
 - shoulder-slip
 - live-2.0
-session: null
+session: conversation://430e3bb8-9b80-45c5-829a-e7ff2a0045e4
 ---
 
 # 细肩带实时 1D XPBD 绕肩滑落与挂臂悬垂物理（全肩带装统一纳管）
@@ -65,3 +65,29 @@ session: null
 - [ ] 在 `web/live_cloth_xpbd.js` 实现纯几何细肩带自动拓扑识别与轻量 1D 悬链 XPBD 求解器（复用 14 锥形胶囊、世界重力、防闪动阻尼与休眠），严守 `math3d -> live_cloth_xpbd -> live_gbuffer` DAG 与 `< 0.1 ms/带`
 - [ ] 接入 `web/live_gbuffer.js` / `web/live_stage_controller.js`（对齐 `instanceId` 与 `depth_tier` 叠穿微偏移），豁免肩带顶点上的旧版 `state_half_off` 硬拽 Morph，统一纳管 `underwear_bralette`、`inner_top_camisole`、`top_fitted`、`dress_camisole_mini`
 - [ ] 补齐专项单测（0–100% 滑落全程零切肩穿透、前带留前/后带留后、抬手随动、静止 `rms < 2 mm/s` 休眠、多件叠穿互不串台），并通过 `Tests/visual_regression_harness.py` Chrome WebGL2 双角色视觉拼图实测验收（含 `#051` 紫色蕾丝文胸实穿）
+
+## 验证结论（双轨实测证据，待用户实机终验）
+
+### 1. 质量与功能验证（单测 + Chrome WebGL2 双角色视觉实测）
+- **专项实模单测**：`.venv/bin/python -m unittest Tests/test_strapped_garment_1d_xpbd_slip_physics_080.py -v` → **7/7 PASSED (`OK`, 7.030s)**。覆盖双角色（`xiaoan_full` / `kaelina_curvy`）全部 8 个真实 GLB（`underwear_bralette`、`inner_top_camisole`、`top_fitted`、`dress_camisole_mini`）：
+  - 纯几何自动提取 28 粒子均匀弧长 1D 链（段长比 `< 1.02`、静止还原误差 `< 0.1 mm`、锚点锁定误差 `0.000 mm`、单带步耗 `0.049–0.065 ms < 0.1 ms`）；
+  - `0–100%` 滑落全程零切肩/零穿臂（`maxPen = 0.000 mm`）、前带留前/后带留后（`minFrontBackDz = 128.8–153.4 mm`）、`50%` 紧贴三角肌肩弧（`apexGap = 9.0–21.1 mm`）、`100%` 自然垂直贴臂 U 形垂荡（`dropBelowAnc = 65–160 mm`、`latOverArm <= +15.1 mm`）；
+  - `wave_hello` 抬臂 `+60°/+90°` 实时随动（穿透 `<= 0.25 mm`、零浮空）；静止自动休眠（`isAsleep === true`、`rms === 0.0`）；三层叠穿（`bralette < camisole < dress`）壳层严格单调递增、`0.000 mm` 串台、零飞线（修复 `_dqsPtOut` 与 `_normRotScratch` 别名覆盖根因）且 `retainActiveKeys`/`prunePreset` 正常回收；
+  - DAG 纯净度与冻结契约守恒：`web/live_cloth_xpbd.js` 零 DOM/WebGL、唯一静态 import `["./math3d.js"]`，Pass 1 严格 `8` 采样器，`staticVao` 严格 `15` 属性，零新增前端 UI。
+- **既有回归套件**：`test_xpbd_vertical_flutter_069.py` (**2/2 OK**)、`test_exp_garment_gravity_phase3_064.py` (**7/7 OK**)、`test_stacking_morph_decouple_and_depth_086.py` (**6/6 OK**)。
+- **Chrome WebGL2 视觉实机验收**：
+  - 双角色肩带专项拼图（`S1` 小安 12 格含 `#051` 紫色蕾丝文胸 `custom_underwear_top_7d711193` + 3 层叠穿、`S2` 公主 8 格）：`console_errors = 0`、`failed_requests = 0`，主代理已逐张高分目视审查通过；
+  - 标准回归矩阵 `.venv/bin/python Tests/visual_regression_harness.py --sheets D --no-static-pose-rms`：`elapsed_s = 151.32`、`console_errors = 0`、`failed_requests = 0`，`sheet_morph_states.jpg` 双角色 8 格目视零回归。
+
+### 2. 交付与文件流向
+- 已合入生产源码：`web/live_cloth_xpbd.js`、`web/live_gbuffer.js`、`web/live_stage_controller.js`（保留 `.bak.js` 回滚备份待实机确认后清理）；新增专项测试 `Tests/test_strapped_garment_1d_xpbd_slip_physics_080.py`。
+
+### 3. Round-3 拖动防闪烁专项修复与复验
+- **根因闭环**：
+  1. 离散跳转阈值由 `0.06` 升至 `0.22`（仅离散切换触发），且 Regime 3（`startSlip >= 0.68 && slip >= 0.68`）跳过 `0..0.70` 三角肌引导段，彻底消除拖动时的反向回拽与速度清空闪烁；引入平滑步幅斜率控制（`maxDragStep = 0.056/帧`）、`94%` 引导 `prevPos` 同步与 `28 mm/帧` 链式步幅上限；
+  2. 消除 Bishop 标架在 `s = 0.82 → 0.95` 的毛球极点奇异（旧版重投影 `hintStartN (+Z)` 到 `T[0] (-Z)` 发生 `minNormalDot = -1.000` 180° 单帧翻转），改为 `prevFrontT → curT[0]` Rodrigues 最小旋转帧间平行传输 + 后锚点 `±2π` 相位解缠（`<= 0.25 rad/帧`）；
+  3. 边中点防穿隧乘子改精确 Lagrange 权重 `wa*invF^2 + wb*frac^2` 与 `1.005×` 逐子步稳定投影。
+- **复验实测**：
+  - `node --check web/live_cloth_xpbd.js && .venv/bin/python -m unittest Tests/test_strapped_garment_1d_xpbd_slip_physics_080.py -v` → **8/8 OK (6.982s)**；`test_08` 连续 60Hz 变速率拖动（`0→1` & `1→0`）双角色实测：`maxUpwardYankRegime3Mm = 0.00 mm`、`maxFrameStepJumpMm = 27.10–27.96 mm`、`minNormalDot = 0.8649–0.9786`（旧 `-1.000`）、`maxPenMm = 0.000 mm`、`warmMsPerStrap = 0.079–0.084 ms`；
+  - `Tests/test_xpbd_vertical_flutter_069.py` 回归 **2/2 OK (5.645s)**；
+  - 已合入 `web/live_cloth_xpbd.js`（SHA256 `e8fca3e480f0b92e3f4393965fc692a6ecb3cb008493a25c42b2f34a6554a0e0`），待用户实机刷新确认后结案并切入 `#106`。

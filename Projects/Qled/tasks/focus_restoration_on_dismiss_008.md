@@ -1,7 +1,7 @@
 ---
 id: focus_restoration_on_dismiss_008
 title: 无缝焦点归还：退场时恢复唤起前的活跃应用焦点
-status: in_review
+status: completed
 priority: high
 tags:
 - ux

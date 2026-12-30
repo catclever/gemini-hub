@@ -66,6 +66,18 @@
       "url": "http://localhost:5217/",
       "group": "preview",
       "pinned": false
+    },
+    {
+      "id": "studio",
+      "project": "个人简历",
+      "name": "Resume Studio 编辑服务",
+      "target": "local",
+      "cmd": "lsof -ti tcp:8765 | xargs kill 2>/dev/null || true; sleep 0.3; exec python3 scripts/build_master_viewer.py --serve --port 8765",
+      "cwd": "/Users/kael/Library/CloudStorage/OneDrive-个人/Documents/抽屉/个人简历",
+      "port": 8765,
+      "url": "http://127.0.0.1:8765/",
+      "group": "preview",
+      "pinned": false
     }
   ],
   "configs": [

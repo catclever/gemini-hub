@@ -1,7 +1,7 @@
 ---
 id: md_json_live_preview_and_link_polish_011
 title: 补齐 MD 链接桥接/图片/GFM 表格预览与 JSON 跳错/压缩复制能力
-status: in_review
+status: completed
 priority: high
 tags:
 - markdown

@@ -1,7 +1,8 @@
 ---
 id: app_icon_and_alfred_duplicate_cleanup_015
 title: 添加 Glint 原生 App 图标并消除 Alfred 重复索引项目 build 产物
-status: in_review
+status: completed
+completed_at: 2026-12-30T07:58:08.626Z
 priority: medium
 tags:
 - release

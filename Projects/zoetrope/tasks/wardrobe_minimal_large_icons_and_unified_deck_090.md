@@ -1,7 +1,7 @@
 ---
 id: wardrobe_minimal_large_icons_and_unified_deck_090
 title: Phase 7：身上去行标签、放大 64px 图标与固定部位/物理纯图标并入底部互斥区
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe

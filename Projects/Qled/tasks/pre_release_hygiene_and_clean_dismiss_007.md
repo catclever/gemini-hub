@@ -1,7 +1,7 @@
 ---
 id: pre_release_hygiene_and_clean_dismiss_007
 title: 排雷与基建清理：修复前端构建断链、只读零触盘与隐私脱敏
-status: in_review
+status: completed
 priority: high
 tags:
 - hygiene

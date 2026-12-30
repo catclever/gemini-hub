@@ -1,7 +1,7 @@
 ---
 id: body_full_anatomy_hd_skin_and_surface_sheets_088
 title: 全身 2048px 半写实手办解剖皮肤精绘与 1024px Surface Map 升级
-status: active
+status: completed
 priority: high
 tags:
 - skin-sheet
@@ -32,3 +32,7 @@ session: conversation://1f0d46e6-cdab-48a1-b28f-78a09b3b87b8
    - 双角色生产资产更新：`garments/hd_sheets.py --character all --only-skin-and-underwear` → 成功生成 `xiaoan` 与 `kaelina` 的 `2048×2048` 全躯干至臀腿（`yn ∈ [0.38, 0.855]`）半写实手办解剖皮肤图与 `1024×1024` `body_base_surface_hd.png`（眼眶 `min RGB >= 220`、颈部平滑回归基底色、零覆盖手绘外衣）。
 2. **交付轨迹**：
    - 已合并 `garments/hd_sheets.py` 及 3 份 `512/1024` 尺寸兼容测试文件，Chrome 实机正/侧/背视觉核验通过。
+
+### 第二轮（BJD 全身精雕升级）验证补充
+- 单测：`Tests.test_body_full_anatomy_hd_sheets_088` + 3 份既有 HD 皮肤单测 → **10/10 PASSED**（覆盖全部 52 项全身解剖掩码、淡蜜桃柔边艺术胸晕、人鱼线/腹股沟、肩胛骨、膝盖髌骨红晕、脚踝跟腱与 1024px Surface Map，眼眶 `min RGB >= 220`、上颈洁净回归）。
+- 生产贴图已刷新（`hd_sheets.py --character all --only-skin-and-underwear`），双角色六宫格预览与 Chrome 实机 5 视角验收通过。

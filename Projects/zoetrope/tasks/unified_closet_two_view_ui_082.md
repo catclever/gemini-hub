@@ -1,7 +1,7 @@
 ---
 id: unified_closet_two_view_ui_082
 title: Phase 2：衣柜前端双视图瘦身、多维筛选与 Lookbook 死代码清理
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe

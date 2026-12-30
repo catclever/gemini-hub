@@ -1,7 +1,8 @@
 ---
 id: fix_tun_proxy_and_webview_mail_latency_013
 title: 修复 TUN 模式下代理反向降级与 Gmail 邮件打开加载缓慢
-status: in_review
+status: completed
+completed_at: 2026-12-30T07:56:17.570Z
 priority: high
 tags:
 - proxy

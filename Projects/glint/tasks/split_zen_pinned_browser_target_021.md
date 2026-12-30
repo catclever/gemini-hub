@@ -1,7 +1,7 @@
 ---
 id: split_zen_pinned_browser_target_021
 title: Split Zen pinned routing target from mainBrowserBundleId
-status: in_review
+status: completed
 priority: high
 tags:
 - routing
@@ -31,3 +31,5 @@ Split routing destination for Zen Browser pinned/Essential matches from `mainBro
   - `bash scripts/build_app.sh --release --install` 执行成功（Release 编译 18.53s），已停止旧 Glint 进程，使用 `Glint Local Dev Signing` 签名并安装至 `/Applications/Glint.app`，已完成 `lsregister -f` 注册。
   - `~/.config/glint/config.json` 未修改（仍保持 `mainBrowserBundleId: "com.google.Chrome"`）。
   - 待用户实测 `https://boardgamegeek.com/applications`（命中 Zen pinned → 打开 Zen）及 `github.com`/`linear.app`（仍打开 Chrome）后标记 `completed` 并回收 `dev` 子代理。
+
+- **用户验收 (User Acceptance)**: 2026-12-30 公主实测点击 `https://boardgamegeek.com/applications` 已确认直接通过 Zen Browser 打开；结单并清理子代理。

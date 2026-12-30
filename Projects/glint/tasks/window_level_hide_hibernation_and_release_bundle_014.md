@@ -1,7 +1,8 @@
 ---
 id: window_level_hide_hibernation_and_release_bundle_014
 title: 优化 Glint 隐藏保活休眠、普通层级全 Space 常驻并打包 Release 安装
-status: in_review
+status: completed
+completed_at: 2026-12-30T07:58:11.550Z
 priority: high
 tags:
 - mode-a

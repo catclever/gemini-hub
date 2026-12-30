@@ -1,7 +1,7 @@
 ---
 id: body_live_subsurf_anatomical_sculpt_and_normal_bake_087
 title: 素体实时 L1 细分、半写实 3D 解剖精雕与高精法线/AO 烘焙管线
-status: active
+status: completed
 priority: high
 tags:
 - mannequin
@@ -32,3 +32,7 @@ session: conversation://1f0d46e6-cdab-48a1-b28f-78a09b3b87b8
 2. **交付与跨模块回归记录**：
    - 已合并 `garments/body_anatomical_sculpt.py`、`garments/export_live_assets.py`、`Tests/test_body_anatomical_sculpt_and_normal_bake_087.py` 及 `Tests/test_live_assets_exporter.py`；离线 13,380 顶点 `.blend` 零改动。
    - L1 细分相对旧 L0 阈值引入极微小的亚毫米边界差异（`#067` `xiaoan_full` 压凹 `2.394mm` vs 旧 `2.40mm` 仅差 `0.006mm`；`#037` 坐姿裙袜净距 `+0.65mm` 仍零穿模；`#055` 包臀裙代理极值 `-0.61~-0.93mm`），实机 Chrome QA 0 穿模。
+
+### 第二轮（BJD 全身精雕升级）验证补充
+- 单测：`Tests/test_body_anatomical_sculpt_and_normal_bake_087.py` + `Tests/test_live_assets_exporter.py` → **22/22 PASSED**（新增 12 组全身地标自动定位及艺术胸点/腹股沟人鱼线/肩胛骨/肘部/膝盖髌骨/脚踝跟腱 2048px 法线非中性梯度验证，总外扩严格 `<= +1.20mm`、胸点 `<= +1.05mm`、颈部 `0.000mm`）。
+- Blender 实机重导：双角色均输出 `V=53514 subsurf=1 sculpt=[-3.23mm, +1.20mm] neck=0.000mm head_ao_min=0.965 normal=2048px`。

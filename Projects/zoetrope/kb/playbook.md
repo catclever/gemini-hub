@@ -1,8 +1,9 @@
 ---
 title: Zoetrope 运维与批处理手册（Playbook）
 description: Operational playbook for Zoetrope local Mac Metal GPU 640p reel baking,
-  preview server startup, and core unit test commands.
-date: '2026-12-14'
+  preview server startup, core unit test commands, and Live 2.0 one-click multi-character
+  onboarding pipeline (scripts/add_character.py).
+date: '2026-12-30'
 ---
 
 # Zoetrope 运维与批处理手册（Playbook）
@@ -41,4 +42,32 @@ CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1 .venv/bin/python garments/bake_layered_re
 .venv/bin/python -m unittest discover -s tests -p test_turntable_and_multi_action_backend.py -v
 .venv/bin/python tests/test_turntable_and_multi_action_web.py -v
 .venv/bin/python -m unittest -v Tests/test_multiview_head_pack_024.py
+
+# 多角色注册表 + 前端能力门控 + 3D 头嫁接 & 一键追加 CLI 单测（#098–#100）
+uv run python -m unittest -v Tests/test_multichar_registry_098.py Tests/test_multichar_frontend_099.py Tests/test_multichar_pipeline_100.py
+```
+
+## 4. Live 2.0 一键追加新角色管线（`scripts/add_character.py`）
+- **配置模板**：复制 `assets/characters/character_spec_template.json` 为 `<char_spec.json>`，填写 `id`、`short_label`、`label`、`mannequin_preset`、`body_preset`、`colors` 与 `capabilities`（默认 `live_only`，跳过 2D 多视角精绘头与 640p 离线灯筒）。
+- **注意**：涉及 Blender/bpy 步骤（`mannequin` / `live_assets` / `graft_head` / `sockets`）在 macOS 上需沙箱外运行；脚本会自动注入 `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1`。
+
+```bash
+# 1. 预检配置与完整执行计划（零副作用）
+uv run python scripts/add_character.py --config <char_spec.json> --head-glb <head.glb> --dry-run
+
+# 2. 方式 A：已有 Hunyuan3D / 外部完整 3D 精模头 GLB，一键全链路接入
+uv run python scripts/add_character.py --config <char_spec.json> --head-glb <head.glb>
+
+# 3. 方式 B：提供正/侧/背三视图，由管线调用 Colab Hunyuan3D-2mv 建头后一键接入
+uv run python scripts/add_character.py --config <char_spec.json> \
+  --front-image <front.png> --side-image <side.png> --back-image <back.png>
+
+# 4. 方式 C：仅微调 head_graft 参数（发色阈值/五官框/缩颈/缩放）后秒级重嫁接与刷新肤色
+uv run python scripts/add_character.py --config <char_spec.json> --head-glb <head.glb> --retune-head
+
+# 5. 单独生成纯 Live 2.0 元数据（零 bpy / 零 Cycles 渲染）
+uv run python garments/bake_layered_reels.py --character <char_id> --manifest-only --register-index
+
+# 6. 清理非内置测试角色（拒绝删除 builtin xiaoan/kaelina）
+uv run python scripts/add_character.py --unregister <char_id>
 ```

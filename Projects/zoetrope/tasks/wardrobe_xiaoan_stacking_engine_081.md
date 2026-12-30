@@ -1,7 +1,7 @@
 ---
 id: wardrobe_xiaoan_stacking_engine_081
 title: Phase 1：对齐 xiaoan 物理叠穿引擎与统一在身栈 wornItems[]
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe

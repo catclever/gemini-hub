@@ -1,7 +1,7 @@
 ---
 id: wardrobe_spatial_icon_grid_and_compact_closet_084
 title: Phase 4：在穿方形图标矩阵（左外右内拖拽）、固定部位折叠与紧凑小图衣橱
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe

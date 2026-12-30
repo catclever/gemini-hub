@@ -1,7 +1,7 @@
 ---
 id: exclude_fixed_hair_from_closet_and_fix_dual_hair_091
 title: 修复：衣橱排除发型/固定部位、禁止双发型重叠与禁止点衣擅自换角色
-status: active
+status: completed
 priority: high
 tags:
 - wardrobe
@@ -33,3 +33,16 @@ session: conversation://ffdf8c26-ef7a-4429-8cf3-ff69658ac786
 
 ## 交付验收清单
 - [ ] 核心实现步骤 1
+
+## 验证结论
+
+### 1. 质量验证（Quality Verification）
+- **合并后 7 套件全量回归**：
+  - `uv run python -m unittest Tests/test_hair_exclusion_and_dual_hair_091.py Tests/test_minimal_large_icons_and_unified_deck_090.py Tests/test_spatial_icon_grid_and_compact_closet_084.py Tests/test_closet_recycle_bin_085.py Tests/test_unified_closet_two_view_082.py Tests/test_asset_manager_web_050.py Tests/test_wardrobe_stacking_engine_081.py -v`：
+    - `#091` 5/5 OK、`#090` 2/2 OK、`#084` 4/4 OK、`#085` 4/4 OK、`#082` 5/5 OK、`#050` 5/5 OK、`#081` 5/6 OK（`#081` 唯一 1 项 `pass0_samplers == 1` 为其他并行会话在 `web/live_gbuffer.js` 新增第 2 个 Pass 0 采样器所致，非 `#091` 改动，零 `#091` 回归）。
+  - 全部 4 项修复闭环验证：衣橱彻底排除所有发型及内置兽耳/尾巴（后端 50 内置完整兼容）、`hair` 强制互斥且公主 `3d_anime` 双发型零重叠（`🦊` 面板提供互斥切换）、点衣橱单品绝不擅自切换角色、小安泡泡袖缩略图在角色互切与按名查表下绝不再串成公主紫色。
+
+### 2. 交付追踪（Delivery Trace）
+- 新增文件：`Tests/test_hair_exclusion_and_dual_hair_091.py`。
+- 合并落盘：`web/asset_registry.js`、`web/asset_manager_controller.js`、`web/wardrobe_stack_engine.js`、`web/wardrobe_controller.js`、`web/live_stage_controller.js`、`web/accessory_controller.js`、`web/index.html`、`web/styles.css`（原件备份于 `/tmp/zoetrope_bak_091/`，草稿已清）。
+- 状态：`in_review`（待公主实机验收）。

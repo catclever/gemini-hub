@@ -1,7 +1,7 @@
 ---
 id: closet_batch_manage_and_recycle_bin_085
 title: Phase 5：衣橱批量管理模式与底部折叠回收站（多选恢复 / 彻底删除）
-status: in_review
+status: completed
 priority: high
 tags:
 - wardrobe
