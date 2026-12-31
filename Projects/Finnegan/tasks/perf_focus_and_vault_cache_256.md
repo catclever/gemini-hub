@@ -1,7 +1,7 @@
 ---
 id: perf_focus_and_vault_cache_256
 title: P0 性能优化(一)：消除聚焦态卡顿与全盘扫描 IPC 风暴
-status: in_review
+status: completed
 priority: high
 tags:
 - perf

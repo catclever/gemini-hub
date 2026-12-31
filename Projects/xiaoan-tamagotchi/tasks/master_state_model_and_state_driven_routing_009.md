@@ -1,7 +1,7 @@
 ---
 id: master_state_model_and_state_driven_routing_009
 title: 设计与实现主小安双人状态模型及「仅公主输入驱动」多状态表现引擎
-status: active
+status: completed
 priority: high
 tags:
 - xiaoan-v3
@@ -48,3 +48,13 @@ Origin Session: `conversation://48f699ca-11b2-4407-8d17-fcec5c63192f`
 - **Colab T4 (`kaelina` / `xiaoan-orion-eval`) 两轮 29 轮实机验证**：完成 Track A/B/C 与校准复测（已停机释放），验证 Orion-26B 对双人物理四维 + 小安欲望/内疚双心理维、5 场景自动路由（`avg 4-gram overlap = 0.0161`）、0 男性词/0 古风飘词/0 数字泄露的高指令遵循适配度；实测报告存档于会话 `scratch/orion_state_engine_eval_report.md` 与 `scratch/orion_reverify_report.md`。
 - **Stage 1 事件分类器重构落盘**：将零散布尔 flag 升级为纯净 16 类多标签 `TurnEvent` 分类器（无 `intensity`，仅惩罚组保留 `target` 与 `duration_mins`，完整修复 `deny_release` 否定优先与 `unpermitted_overflow` 既成事实强锚点），并将数值结算抽离至独立 `EVENT_BASE_RULES`；复用 `dev` 沙盒全套单测实测证据：**`34 passed, 0 failed`（0.19s）**，已由 `merger` 逐字节校验落盘至 `state_engine.py`、`__init__.py`、`tests/test_master_state_engine.py`。
 - **下一步待定**：与公主逐类商议 `EVENT_BASE_RULES` 的具体数值变化规则，随后按需推进控制台 UI 升级（Step 2）。
+
+## 验证结论
+- **质量与功能验证**：
+  - 数据层：5 份定稿 JSON（`state_scales_v1.json`、`action_stimulus_v1.json`、`action_vocab_v1.json`、`state_rules_v1.json`、`behavior_directives_v1.json`）已迁入 `xiaoan_v2/data/` 并全部通过解析校验。
+  - 离线单测（合并后唯一一次运行）：`xiaoan_v2/master/.venv/bin/pytest xiaoan_v2/master/tests -q` → **`47 passed, 0 failed in 0.28s`**（13 项新增 v2.1 引擎/黑板/OpenRouter MockTransport 测试 + 34 项既有 core/state_engine/server 测试全绿零回归）。
+  - 实机联调前置验证：轻量服装状态追踪 `20/20 PASS`、四组极端状态幅值 4-gram 重叠率 `0.0039`、低表演空间纯动作 4 项回归 `9/9 PASS`（`3.50s` 均耗，`0` 拒答，`0` 审计违规）。
+- **交付与环境流向**：
+  - 新增模块：`xiaoan_v2/master/rules_loader.py`、`blackboard.py`、`openrouter_client.py`、`tests/test_v21_engine.py`。
+  - 更新模块（均保留 `.bak.py` 备份）：`xiaoan_v2/master/models.py`、`state_engine.py`、`prompt_compiler.py`、`__init__.py`。
+  - 已同步知识库文档 `kb/master_xiaoan_v21_state_and_dual_brain_spec.md`，待公主最终验收确认后标记 `completed` 并静默清理 `dev` 子代理。

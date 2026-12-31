@@ -1,7 +1,7 @@
 ---
 id: perf_stage_springs_and_gpu_layers_257
 title: P0 性能优化(二)：拆解首页 60fps 弹簧级联与 WebKit GPU 过载
-status: in_review
+status: completed
 priority: high
 tags:
 - perf

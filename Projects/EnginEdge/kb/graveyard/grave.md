@@ -1,3 +1,6 @@
 # The Graveyard (Negative Knowledge Index)
 
-*No recorded anti-patterns or failed post-mortems yet.*
+- [Zombie WebSocket Session Cross-Talk & Eval-Mode Path Escape](bench_zombie_websocket_session_crosstalk.md): Post-mortem of timed-out benchmark tasks leaking late Cloud Bridge WebSocket execute_tool calls into subsequent tasks, duplicate WS connects, and Eval-mode python3 -c path escape to /root/Projects/polyglot-benchmark.
+- **[Pitfall]** Always close/abort the previous Cloud Bridge WebSocket and isolate execute_tool frames by per-task session_id before starting the next benchmark task. *(来源: [Zombie WebSocket Session Cross-Talk & Eval-Mode Path Escape](bench_zombie_websocket_session_crosstalk.md))*
+- **[Pitfall]** Verify exact WorkBuddy model slugs with a short canary before launching long batches (e.g., kimi-k3.2-flash works; kimi-3.2-flash hangs silently for 100s). *(来源: [Zombie WebSocket Session Cross-Talk & Eval-Mode Path Escape](bench_zombie_websocket_session_crosstalk.md))*
+- **[Pitfall]** Audit /root/Projects/polyglot-benchmark git status after Eval-mode runs since python3 -c (weight 60) can touch absolute paths outside the temp workspace. *(来源: [Zombie WebSocket Session Cross-Talk & Eval-Mode Path Escape](bench_zombie_websocket_session_crosstalk.md))*

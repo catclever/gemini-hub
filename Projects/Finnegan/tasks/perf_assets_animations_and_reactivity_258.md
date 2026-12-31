@@ -1,7 +1,7 @@
 ---
 id: perf_assets_animations_and_reactivity_258
 title: P1/P2 性能优化(三)：图片缩略图管线、动画合帧化与响应式收口
-status: in_review
+status: completed
 priority: high
 tags:
 - perf

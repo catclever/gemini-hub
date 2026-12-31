@@ -78,6 +78,18 @@
       "url": "http://127.0.0.1:8765/",
       "group": "preview",
       "pinned": false
+    },
+    {
+      "id": "console",
+      "project": "xiaoan-tamagotchi",
+      "name": "主小安调教控制台",
+      "target": "local",
+      "cmd": "/Users/kael/Projects/xiaoan/xiaoan-tamagotchi/xiaoan_v2/master/.venv/bin/python -m xiaoan_v2.master.server --host 127.0.0.1 --port 9217",
+      "cwd": "/Users/kael/Projects/xiaoan/xiaoan-tamagotchi",
+      "port": 9217,
+      "url": "http://127.0.0.1:9217",
+      "group": "default",
+      "pinned": true
     }
   ],
   "configs": [

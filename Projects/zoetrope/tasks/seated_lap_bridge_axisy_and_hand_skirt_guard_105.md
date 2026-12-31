@@ -1,7 +1,7 @@
 ---
 id: seated_lap_bridge_axisy_and_hand_skirt_guard_105
 title: 修复高屈膝坐姿 lap_bridge 法向厚度膨胀吞手与坐姿手-裙安全防穿模
-status: active
+status: completed
 priority: high
 tags:
 - cloth
@@ -59,3 +59,18 @@ session: conversation://23d4b8a5-0c1e-4538-940b-f08e9e670865
   2. M3/M4/M5 擅开坐姿 Stage 2 之后的无方向径向手部推挤，将小臂段往下按、手掌段往上顶，造成手穿过裙布的穿针撕裂，且使 `sit_idle` 静息裙面发生漂移；
   3. 初版单测仅检查“裙顶点进胶囊”，漏检 Möller–Trumbore 三角面边穿刺。
 - **无损精确回退**：已通过三路逆合并逐行剥离 `#105` 全部 202 行差异（`EXACT_BIT_FOR_BIT_REVERT_OK`, `13,649` 行，100% 保留并行会话 `#080` 肩带物理 `LiveStrapXpbdSolver`），`node --check`、`#095`、`#048` 单测全绿。等待用户确认新治理方案后再执行。
+
+## 验证结论（V2 双层协同方案 — 实测通过）
+1. **质量验证（复用 `dev` 沙盒叠加态单次全量回归证据 + 真实浏览器视觉 QA 复核）**：
+   - **红线核查**：仅改动 `web/live_cloth_xpbd.js` 4 处目标函数（`detectSittingAndLapContext`、`buildSeatedArcLut`、`evalSeatedSkirtTargetPoint`、`buildGarmentAwareHandIkColliders`）；原有 5 套底层碰撞/渲染核（`projectPointOutsideCapsuleFast`、`particlePinched`、`_solvePostTensileCoreGuard`、`freezeBlend`、`_embedAndProtectRenderVertices`）、并行 `#080` 肩带物理、`web/live_gbuffer.js`、`web/player.js` 均为 **0 行改动**。
+   - **Möller–Trumbore 三角面边穿刺 + 前上方相机可见性门禁（`floor_reading_sit`, 双角色 × 4 裙装）**：
+     - `xiaoan_full` × `bottom_skirt_a_line`：`BodyCamPoke 54→0`、`SockCamPoke 59→0`、过膝袜脊线遮盖 **`100.0%`**、`LHandUnderY 6,098→0`、`LArmEdgePierce 291→0`、`ThighEdgePierce 112→0`；
+     - `xiaoan_full` × `bottom_skirt_pleated_long`：`BodyCamPoke 53→0`、`SockCamPoke 58→0`、遮盖 **`100.0%`**、`LHandUnderY 6,080→0`、`LArmEdgePierce 402→0`、`ThighEdgePierce 101→0`；
+     - `kaelina_curvy` × `bottom_skirt_a_line`：`BodyCamPoke 37→0`、`SockCamPoke 44→0`、遮盖 **`100.0%`**、`LHandUnderY 6,831→0`、`LArmEdgePierce 276→0`、`ThighEdgePierce 148→0`；
+     - `kaelina_curvy` × `bottom_skirt_pleated_long`：`BodyCamPoke 34→0`、`SockCamPoke 38→0`、遮盖 **`100.0%`**、`LHandUnderY 7,042→0`、`LArmEdgePierce 239→0`、`ThighEdgePierce 114→0`；
+     - `sit_idle` / `floor_kneel_lookback` / `idle_breathe` / `walk_casual` 与无裙装（`hasSkirt=false && hasDress=false`）动态开关：`lapRy` 漂移 **`0.000 mm`**、布料渲染顶点最大漂移 **`0.000 mm`**、手臂漂移 **`0.00 mm`**。
+   - **全量回归套件（沙盒叠加层）**：`node --check` PASS、`Tests.test_seated_lap_bridge_hand_clip_105` **4/4 OK**、`Tests.test_strapped_garment_1d_xpbd_slip_physics_080` **8/8 OK**、`Tests.test_brief_bottom_noclip_095` **4/4 OK**、`Tests.test_image_to_pose_web_048` **7/7 OK**、`Tests.test_cloth_pose_restraint_065` **4/4 物理套件 OK**、`Tests.test_interactive_pose_engine_058` **11/11 OK**。
+   - **真实浏览器 Live 2.0 视觉 QA（`http://127.0.0.1:18090/`，`final_step_25.png` 亲眼核验）**：无控制台报错；`xiaoan` + 格纹 A 字裙 + `曲膝捧读` 画面中，左手与左小臂 100% 清晰自然托举在绿格纹裙摆外上方，右手自然贴靠裙外侧，绿格纹裙完整包覆抬起的双腿与过膝袜，零穿腿、零吞手、零穿针撕裂。
+2. **交付痕迹**：
+   - `merger` 已逐字节校验合入 `web/live_cloth_xpbd.js`（`14,040` 行，原版备份 `web/live_cloth_xpbd.bak_105_v2.js`）与 `Tests/test_seated_lap_bridge_hand_clip_105.py`，工作区零 `_task_105` 残留；
+   - 当前移入 `in_review`，待用户硬刷新复核后清理 `.bak_105_v2.js` 并正式结项。

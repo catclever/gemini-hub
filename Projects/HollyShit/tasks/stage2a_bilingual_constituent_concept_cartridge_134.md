@@ -1,7 +1,7 @@
 ---
 id: stage2a_bilingual_constituent_concept_cartridge_134
 title: '#129 Stage 2A：可挂载 16k BPE + SONAR 双语短语概念头蒸馏（冲刺 #132 6/6 全满贯与跨语言动词精准还原）'
-status: in_review
+status: completed
 priority: high
 tags:
 - z_god
@@ -55,3 +55,5 @@ References: kb/p1_ug_role_frame_prototype_verification_133.md, kb/p1v3_crossling
 - 实测报告与概念头权重：`experiments/zgod_chomsky_129/results/stage2a_concept_cartridge_134/{stage2a_report.md, stage2a_report.json, stage2a_concept_head.pt}`
 - 知识沉淀：`kb/stage2a_bilingual_concept_cartridge_134.md`（同步写入 `kb/knowledge.md` 及 3 条反模式入 `kb/graveyard/grave.md`）
 - 当前状态：`in_review`（待用户阶段复盘确认后统一提交推送 `origin/main` 并归档关闭）。
+
+- **Git 交付凭证**：已提交推送至 `origin/main`（Commit SHA: `8ecac37`，`5 files changed, 9759 insertions(+)`）；`31M` 概念头权重已移入 gitignore 路径 `checkpoints/zgod_chomsky_129/stage2a_concept_head_134.pt`。任务正式验收关闭。

@@ -1,7 +1,7 @@
 ---
 id: strapped_garment_1d_xpbd_slip_physics_080
 title: 细肩带实时 1D XPBD 绕肩滑落与挂臂悬垂物理（全肩带装统一纳管）
-status: in_review
+status: completed
 priority: high
 tags:
 - cloth-physics
