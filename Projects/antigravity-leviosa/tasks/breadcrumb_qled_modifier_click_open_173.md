@@ -34,3 +34,10 @@ session: conversation://8fe7b515-d29c-4ea6-9295-a4dba9630eea
 - `node --check`（Node v26.15.1）校验全部 4 个文件通过（Exit 0，`ALL_SYNTAX_OK`）。
 - 沙盒单测 `node --test /Users/kael/.gemini/antigravity/brain/f7106544-403a-4c26-bef9-92ccdc999ae0/scratch/test_qled_task_173.mjs`：**13 tests, 13 pass, 0 fail, 0 skipped**（83.67ms，Exit 0）。
 - 待用户重载 Antigravity 窗口后实测 GUI 联动。
+
+### 3. Rework：适配 Artifact Viewer header
+- 原因：`[aria-label="Artifact Viewer header"]` 无 `data-uri="file://..."` 属性，路径挂载在右侧面板 tab strip 的 `data-active-tab-id` 上。
+- 更新 [web/qled_opener.js](file:///Users/kael/Library/Services/taichi/apps/com.google.antigravity/web/qled_opener.js)（13,210 bytes，备份 `web/qled_opener.bak.js` 5,355 bytes，SHA-256 `ed243d9f8bd8e55c69e99dcad147925720178e2680c71e9f7f65372cb7567b87`，草稿已清理）：
+  - 保留原有 `[data-uri^="file://"]` 优先匹配（面包屑逻辑不变）。
+  - 新增 `[aria-label="Artifact Viewer header"]` 分支，跳过 `button, [role="button"], a, input, textarea, select` 交互按钮；对齐 `web/file_editor.js` 的 `NON_FILE_TAB_PREFIXES`、`findMatchingSidePanelStrip` 与 `parseSidePanelActiveTabId`；防双重解码保护；`data-active-tab-id` 为空时依次回退 header 内部属性与 `win.location.search` 的 `?tab=`；明确非文件或不支持后缀直接返回 `null`。
+- 质量验证（复用 `dev` 单次运行结果）：`node --check` 通过，`node --test .../scratch/test_qled_rework_173.mjs` **7/7 pass, 0 fail**（80.17ms，Exit 0）。

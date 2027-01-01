@@ -1,7 +1,7 @@
 ---
 id: code_anchor_step2b_rich_types_and_repo_cartridge_scanner_144
 title: code_anchor Step-2B：多类型 Python 扩展（字符串/列表/循环）与自动化仓库 L3 卡带扫描器（0-CU）
-status: in_review
+status: completed
 priority: high
 tags:
 - code_anchor

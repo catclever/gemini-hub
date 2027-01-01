@@ -1,7 +1,7 @@
 ---
 id: fix_mode_b_subtab_bar_click_and_close_026
 title: 修复 Mode B 顶栏子标签无法切换与关闭问题
-status: in_review
+status: completed
 priority: high
 tags:
 - mode-b

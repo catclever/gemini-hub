@@ -1,7 +1,7 @@
 ---
 id: archetype_pulldown_physics_and_collar_gates_109
 title: 按领口与版型升级全上装下拉坍塌、差异化肩带手感与三大联动修复
-status: in_review
+status: completed
 priority: medium
 tags: []
 session: conversation://430e3bb8-9b80-45c5-829a-e7ff2a0045e4

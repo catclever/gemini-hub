@@ -1,7 +1,7 @@
 ---
 id: download_progress_indicator_mode_a_and_b_025
 title: Mode A 与 Mode B 实时下载进度展示与访达快捷定位
-status: in_review
+status: completed
 priority: high
 tags:
 - webkit

@@ -1,7 +1,7 @@
 ---
 id: code_anchor_step2a_exec_feedback_repair_and_l3_decouple_143
 title: code_anchor Step-2A：Prompt-I/O 残差执行自修复闭环与 L3 损失解耦（0-CU）
-status: in_review
+status: completed
 priority: high
 tags:
 - code_anchor

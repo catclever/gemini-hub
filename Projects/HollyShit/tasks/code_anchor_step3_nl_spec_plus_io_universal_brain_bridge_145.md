@@ -1,7 +1,7 @@
 ---
 id: code_anchor_step3_nl_spec_plus_io_universal_brain_bridge_145
 title: code_anchor Step-3：自然语言意图帧 + Prompt I/O 双模态合流驱动通用双脑代码合成（0-CU）
-status: in_review
+status: completed
 priority: high
 tags:
 - code_anchor

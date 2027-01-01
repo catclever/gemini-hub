@@ -1,7 +1,7 @@
 ---
 id: harden_peek_and_oauth_titlebar_headers_027
 title: 加固 Mode A 与 OAuth 弹窗顶栏标题栏区点击投递
-status: in_review
+status: completed
 priority: high
 tags:
 - macos-27

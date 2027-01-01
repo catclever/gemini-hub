@@ -88,4 +88,8 @@ This file acts as a directory map index for specific project knowledge fragments
 
 ## architecture
 
-- [Pure t=0 Masked Simplex Block-Size Ladder (4->2->1) Empirical Findings (#146)](pure_mask_t0_block_size_ladder_146.md): 0-CU MPS #146 ladder proves monotonic b=4 -> b=2 -> b=1 law under zero-leak pure t=0 masked simplex decoding: T2_PureMask_B1 (1字/波) hits ZH_Bigram_HitRate 80.9% (matching GT 79.0%), CondSwap 98.4% (zero #092 collapse), SemR@1 87.5%, NonStut 99.9%, 2.5x faster than #098, while isolating remaining clause semi-brokenness to 2.2M/17k-beat LM scale (Val_CE_t0=4.295, PPL ~73) and frozen v6.3 content noise.
+- [Pure t=0 Masked Simplex Block-Size Ladder (4->2->1) Findings & Audit Errata (#146)](pure_mask_t0_block_size_ladder_146.md): [Corrected with Audit Errata] 0-CU MPS #146 confirms relative monotonicity b=1 > b=2 > b=4 under zero-leak pure t=0 masked decoding (zero #120/#142 leak, 2.1% VCR), while flagging 3 pre-Colab risks to isolate in #147: (1) Arm1-noise vs Left-Brain capacity conflation in Val_CE_t0=4.295, (2) Train-table bigram inflation + low-temp phrase loops, (3) #092 collapse risk & L>24 latency crossover on scaling.
+
+## architecture/phase5-right-brain
+
+- [Phase 5 v6.3 右脑笨基线审计与同轮难负例隐状态探针结论 (#149)](phase5_v63_right_brain_baseline_audit_149.md): 0-CU pure-CPU Right-Brain baseline & same-turn hard-negative audit (#149, 6/6 tests PASS, 140.7s) delivers VERDICT_READOUT_BOTTLENECK: frozen v6.3 h_t carries real leak-free same-turn content/discourse signal (Macro 78.1% / Hard80 82.0%, Same-Sentence Micro 76.1% / Hard80 74.9%, beating [u_prev, u_ctx, step_pos] by +13.9pp / +22.1pp), whereas #135 Arm 1's continuous flow + Top-1 scorer throws away -30.9pp / -37.5pp (dropping to 47.2% Macro, worse than step-index 63.8%), directly explaining #136's closed-loop collapse (AnsEntRec 15.4% TF -> 4.1% CL = dumb B1a); plus exposes prompt-span pointer gap (TF AnsEntRec 21.3% vs CopyPrompt 30.1%).

@@ -1,7 +1,7 @@
 ---
 id: pure_mask_t0_block_size_ladder_lora_probe_146
 title: 0-CU 纯 t=0 零泄漏掩码波前阶梯验毒：4字 (T0) vs 2字 (T1) vs 1字 (T2) 可插拔 LoRA 实测
-status: in_review
+status: completed
 priority: high
 tags:
 - phase4
@@ -42,3 +42,10 @@ session: conversation://65b02f14-c057-4f1a-b740-e0ebab41e207
   - `experiments/phase5_v6_reasoning/results/pure_mask_ladder_146/pure_mask_ladder_report.{md,json}`
 - **KB 沉淀**：已录入 `kb/pure_mask_t0_block_size_ladder_146.md`（含 3 条 pitfalls 同步）。
 - **Git / Colab 状态**：5 个 `#146` 文件已合并在本地工作树待公主验收后提交推送；Colab 全程 `0.00 CU`（`0.00/hr`）。
+
+## 审计勘误（#146 → #147 前置排查）
+1. **归因修正**：`Val_CE_t0 = 4.295` 混杂了右脑 Arm 1 预测噪声（`cos_to_GT = 0.51`）与左脑容量，不能在无 Oracle GT `z_god` 对照前归因给左脑容量。
+2. **成词率修正**：`80.9%` 使用训练集自身 bigram 表且叠加低温采样（`temp=0.55, top_k=12`）与短语级打转（`DistBigram=0.852`），撤回“追平真人”绝对结论，仅保留 `b=1 > b=2 > b=4` 相对结论。
+3. **抗坍缩与耗时修正**：`CondSwap = 98.4%`（`margin = 0.323`）仅在 `<=20` 字短拍 + 弱 `2.2M` LoRA 下成立，扩容需补按字位 `ΔCE(pos)` 与 `L<=40` 压测；墙钟实际加速为单拍 `1.2×` / 闭环 `2.0×`，且拍长 `>24` 字后前向次数反超 `#098`；`SemR@1 +6.3pp` 为 `1/16` 噪声。
+
+- **Git 归档与推送**：已提交至 `main`（Commit `5bbc755`，5 个干净文件，未触碰 `code_anchor/` 与 `checkpoints/`）并推送到 `origin/main`；已静默回收旧 `dev` 子代理 `0bc283e8`。
